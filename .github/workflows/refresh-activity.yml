@@ -1,0 +1,75 @@
+name: Refresh profile activity
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '9,24,39,54 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-activity
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'aryanigma/aryanigma' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check the rendering branch
+        id: data
+        shell: bash
+        run: |
+          branch="$(git ls-remote --heads origin refs/heads/profile-data)"
+          if [ -n "$branch" ]; then
+            echo 'exists=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'exists=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Render activity images
+        id: render
+        env:
+          PROFILE_ACTIVITY_TOKEN: ${{ secrets.PROFILE_ACTIVITY_TOKEN }}
+          DATA_EXISTS: ${{ steps.data.outputs.exists }}
+        shell: bash
+        run: |
+          flags=()
+          if [ -z "$PROFILE_ACTIVITY_TOKEN" ]; then
+            if [ "$DATA_EXISTS" = true ]; then
+              echo 'Owner authorization pending. Keeping the last published data.'
+              exit 0
+            fi
+            flags+=(--public-preview)
+          fi
+          python3 scripts/generate_activity.py "${flags[@]}" \
+            --output "$RUNNER_TEMP/activity.svg" \
+            --mobile-output "$RUNNER_TEMP/activity-mobile.svg"
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Publish images as GitHub Actions
+        if: steps.render.outputs.ready == 'true'
+        env:
+          DATA_EXISTS: ${{ steps.data.outputs.exists }}
+        shell: bash
+        run: |
+          if [ "$DATA_EXISTS" = true ]; then
+            git fetch --no-tags origin refs/heads/profile-data
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan profile-data
+          fi
+          cp "$RUNNER_TEMP/activity.svg" "$RUNNER_TEMP/activity-mobile.svg" .
+          git add activity.svg activity-mobile.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Refresh profile activity images'
+          git push origin HEAD:refs/heads/profile-data
