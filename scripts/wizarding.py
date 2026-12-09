@@ -10,7 +10,6 @@ import random
 from build_profile import (ASSETS, BRONZE, BRONZE_HI, EMBER, MUTED, NIGHT, NIGHT2, PALE, gradients, plate, snow,
                            sparkle, svg, text)
 from pixel import MATS, OUTLINE, Canvas, rects, swap
-from portrait import FACE, portrait
 from sprites import BLUE_FIRE, MOUTH, WARM_FIRE, body, breath, flame, tail, wing
 
 OUT = ASSETS / "wiz"
@@ -41,6 +40,28 @@ def crisp(x, y, s, inner):
 
 
 # ------------------------------------------------------------------ sprites
+
+STATS = json.loads((ASSETS / "stats.json").read_text())
+WAND_TIP = (24, 16)
+
+
+def wizard(wand=True):
+    """Placeholder for Aryan until his own character art arrives: a back-lit figure in a long coat."""
+    c = Canvas(28, 46, 1, 1)
+    c.line((10, 36), (10, 42), 1.1, "o").line((15, 36), (15, 42), 1.1, "o")
+    c.poly([(6, 15), (18, 15), (20.5, 38), (3.5, 38)], "o")
+    c.line((7, 16), (5.5, 27), 1.4, "o")
+    if wand:
+        c.line((17.5, 16), (21, 22.5), 1.4, "o").ellipse(21.6, 23, 1.1, 1.1, "o").line((21.8, 22.4), (24.4, 15), .45, "d")
+    else:
+        c.line((17.5, 16), (19, 27), 1.4, "o")
+    c.line((12.5, 11), (12.5, 15), 1.1, "o").ellipse(12.5, 7.2, 4.6, 5, "h")
+    col = c.colours()
+    for (x, y), v in list(col.items()):  # moonlight rims the left edge
+        if v != OUTLINE and (x - 1, y) not in col:
+            col[(x, y)] = "#5a6684"
+    return col
+
 
 def owl(up):
     """Side view in flight, facing right: round head with ear tufts and a pale facial disc, barred body."""
@@ -177,9 +198,9 @@ def arrival():
         f'<g style="animation:row{i} {d}s ease-in-out {-k}s infinite alternate">{crisp(x, lake + y, 4, rects(boat()))}'
         f'<circle cx="{x + 16.5 * 4}" cy="{lake + y + 4.5 * 4}" r="22" fill="url(#lamp)"/></g>'
         for i, (x, y, d, k) in enumerate(((360, 14, 18, 2), (470, 58, 22, 9), (330, 84, 20, 14))))
-    me, me_css = rects(portrait()), ""
-    mx, my, ms = 30, h - 282, 1.9
-    tip = (mx + 70 * ms, my + 45 * ms)  # his face: a warm light falls on it, as in the photo
+    me, me_css = rects(wizard()), ""
+    mx, my, ms = 96, h - 46 * 5 - 4, 5
+    tip = (mx + (WAND_TIP[0] + .5) * ms, my + (WAND_TIP[1] + .5) * ms)
     motes = ""
     title, tw = text("ARYAN ALI KHAN", 64, 94, 50, PALE, tracking=7)
     sub, _ = text("SYSTEMS THAT KEEP RUNNING AFTER DARK", 64, 150, 15, MUTED, tracking=3.2)
@@ -204,7 +225,7 @@ def arrival():
 <g style="animation:fly 16s linear infinite">{crisp(0, 210, 3, owls)}</g>
 {boats}
 {crisp(0, h - 30 * 4, 4, rects(shore.colours(outline=False)))}
-<circle cx="{tip[0]}" cy="{tip[1]}" r="150" fill="url(#wandglow)" opacity=".35" style="animation:pulse 4s ease-in-out infinite"/>
+<circle cx="{tip[0]}" cy="{tip[1]}" r="46" fill="url(#wandglow)" style="animation:pulse 2.4s ease-in-out infinite"/>
 {crisp(mx, my, ms, me)}{motes}
 {title}<rect x="64" y="116" width="{tw:.0f}" height="2" fill="url(#bronze)"/>{sparkle(round(64 + tw / 2), 117, 6, BRONZE_HI)}
 {sub}
@@ -340,13 +361,13 @@ def vault():
     # rails and the cart, with a small Aryan riding in it
     rails = (f'<rect y="{floor - 6}" width="{w}" height="4" fill="#6d6a72"/><rect y="{floor - 6}" width="{w}" height="1" fill="#8f8c95"/>'
              + "".join(f'<rect x="{x}" y="{floor - 3}" width="22" height="7" fill="#3a2a1c"/>' for x in range(0, w, 40)))
-    rider = rects(portrait(FACE))
+    rider = rects({p: c for p, c in wizard(wand=False).items() if p[1] <= 20})
     cart = Canvas(30, 16, 1, 1).poly([(0, 2), (28, 2), (25, 12), (3, 12)], "s")
     cart.ellipse(7, 13, 2.4, 2.4, "K").ellipse(21, 13, 2.4, 2.4, "K")
     cart_c = cart.colours()
     for x in range(1, 29):
         cart_c[(x, 3)] = "#e2b54a"
-    ride = f'<g style="animation:ride 12s ease-in-out infinite">{crisp(30, floor - 112, 1.1, rider)}{crisp(0, floor - 98, 4, rects(cart_c, 0, 9))}</g>'
+    ride = f'<g style="animation:ride 12s ease-in-out infinite">{crisp(14, floor - 120, 4, rider)}{crisp(0, floor - 98, 4, rects(cart_c, 0, 9))}</g>'
     # the chained dragon on a ledge, and two torches
     s = 4.2
     wings, wing_css = swap([rects(wing(i)) for i in range(3)], [0, 0, 1, 0, 2, 0], 3.2, "wg")
@@ -373,7 +394,7 @@ def vault():
                     + crisp(tx, 120, 5, fl + rects(stick.colours(), 0, 1)))
         css += fl_css
     ring = f'<circle cx="384" cy="150" r="9" fill="none" stroke="#8f8c95" stroke-width="4"/>'
-    counts = {int(k): v for k, v in json.loads((ASSETS / "counts.json").read_text()).items()}
+    counts = {int(k): v for k, v in STATS["years"].items()}
     total = sum(counts.values())
     big, bw = text(f"{total:,} COMMITS", w / 2, 436, 26, "url(#bronze)", "middle", 5, "bold")
     years_line = "  ·  ".join(f"{n:,} IN {y}" for y, n in sorted(counts.items(), reverse=True)) + "  ·  VAULT OPENED 2022"
@@ -400,7 +421,10 @@ def main():
     OUT.mkdir(exist_ok=True)
     files = {"arrival.svg": arrival(), "letter.svg": letter(), "vault.svg": vault(),
              "plate-vault.svg": plate("I", "THE VAULT"), "plate-classrooms.svg": plate("II", "THE CLASSROOMS"),
-             "plate-wands.svg": plate("III", "THE WAND SHOP")}
+             "plate-wands.svg": plate("III", "THE WAND SHOP"), "plate-journey.svg": plate("IV", "THE JOURNEY"),
+             "plate-duel.svg": plate("V", "THE DUEL")}
+    from wizscenes import build
+    files.update(build())
     for name, s in files.items():
         (OUT / name).write_text(s, encoding="utf-8", newline="\n")
         print(f"{name:22} {len(s) / 1024:6.1f} KB")

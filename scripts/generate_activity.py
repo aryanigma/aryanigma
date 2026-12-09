@@ -253,8 +253,12 @@ def main():
     dates = commit_dates(token, parse_claims(os.environ.get("PROFILE_CLAIMS")))
     (args.out_dir / "hoard.svg").write_text(render(dates, now), encoding="utf-8", newline="\n")
     (args.out_dir / "hoard-archive.svg").write_text(render(dates, now, archive=True), encoding="utf-8", newline="\n")
-    counts = dict(sorted(Counter(d.year for d in dates).items()))
-    (args.out_dir / "counts.json").write_text(json.dumps(counts), encoding="utf-8")
+    days, today = Counter(dates), now.date()
+    longest, current = streaks(days, today)
+    stats = {"years": dict(sorted(Counter(d.year for d in dates).items())), "longest": longest, "current": current,
+             "month": sum(n for d, n in days.items() if (d.year, d.month) == (today.year, today.month)),
+             "week": sum(n for d, n in days.items() if 0 <= (today - d).days < 7)}
+    (args.out_dir / "stats.json").write_text(json.dumps(stats), encoding="utf-8")
     print("Hoard:", dict(sorted(Counter(d.year for d in dates).items())))
 
 
