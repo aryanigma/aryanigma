@@ -34,9 +34,7 @@ jobs:
             exit 0
           fi
           python3 -m pip install --quiet fonttools
-          python3 scripts/generate_activity.py \
-            --output "$RUNNER_TEMP/hoard.svg" \
-            --mobile-output "$RUNNER_TEMP/hoard-mobile.svg"
+          python3 scripts/generate_activity.py --out-dir "$RUNNER_TEMP"
           echo 'ready=true' >> "$GITHUB_OUTPUT"
       - name: Publish to the profile-data branch
         if: steps.render.outputs.ready == 'true'
@@ -48,8 +46,8 @@ jobs:
           else
             git switch --orphan profile-data
           fi
-          cp "$RUNNER_TEMP/hoard.svg" "$RUNNER_TEMP/hoard-mobile.svg" .
-          git add hoard.svg hoard-mobile.svg
+          cp "$RUNNER_TEMP/hoard.svg" "$RUNNER_TEMP/hoard-archive.svg" .
+          git add hoard.svg hoard-archive.svg
           if git diff --cached --quiet; then
             exit 0
           fi

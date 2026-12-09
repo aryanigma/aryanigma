@@ -10,9 +10,10 @@ assert streaks(days, today) == (3, 3), streaks(days, today)
 
 now = datetime(2026, 12, 9, 12, tzinfo=timezone(timedelta(hours=5)))
 dates = [date(2025, 3, 1)] * 13 + [date(2026, 1, 1) + timedelta(i % 340) for i in range(690)]
-for mobile in (False, True):
-    out = render(dates, now, mobile=mobile)
+current, archive = render(dates, now), render(dates, now, archive=True)
+for out in (current, archive):
     xml.dom.minidom.parseString(out)
-    assert "703 commits on" in out and "2026: 690" in out and "2025: 13" in out
-assert "0 commits" in render([], now)  # a fresh account still renders
+assert "690 commits in 2026" in current and "703 across all years" in current
+assert "2025: 13" in archive
+xml.dom.minidom.parseString(render([], now, archive=True))  # a fresh account still renders
 print("ok")

@@ -144,3 +144,65 @@ def brazier():
     c = Canvas(16, 12)
     c.poly([(1, 1), (15, 1), (12, 5), (4, 5)], "s").line((8, 5), (8, 9), 1, "s").poly([(4, 11.5), (12, 11.5), (10, 9), (6, 9)], "s")
     return c.colours()
+
+
+# ------------------------------------------------------------------ project icons (40 x 30 cells)
+
+def hourglass(frame, frames=4):
+    """Sand runs from the top bulb to the bottom one over `frames` frames."""
+    c = Canvas(40, 30)
+    t = frame / (frames - 1)
+    c.poly([(13, 4), (27, 4), (21, 14.5), (19, 14.5)], "i").poly([(19, 15.5), (21, 15.5), (27, 26), (13, 26)], "i")
+    top = 4.8 + 8.5 * t  # sand surface sinks in the top bulb
+    if t < 1:
+        c.poly([(13 + (top - 4) * .6, top), (27 - (top - 4) * .6, top), (21, 14.5), (19, 14.5)], "a")
+    pile = 26 - 8 * t
+    c.poly([(14, 26), (26, 26), (26 - (26 - pile) * .3, pile + 2), (20, pile), (14 + (26 - pile) * .3, pile + 2)], "a")
+    if t < 1:
+        c.line((20, 15), (20, 25), .45, "a")
+    c.ellipse(20, 3, 10, 1.6, "d").ellipse(20, 27, 10, 1.6, "d")
+    c.line((11.5, 3), (11.5, 27), .8, "d").line((28.5, 3), (28.5, 27), .8, "d")
+    return c.colours()
+
+
+def balance(tilt):
+    """A balance: beam tilted -1, 0 or 1; the heavier pan holds coins."""
+    c = Canvas(40, 30)
+    c.line((20, 6), (20, 26), 1, "g").poly([(14, 28), (26, 28), (23, 25), (17, 25)], "g")
+    lx, ly, rx, ry = 7, 8 + 2 * tilt, 33, 8 - 2 * tilt
+    c.line((lx, ly), (rx, ry), .8, "g").ellipse(20, 6, 1.6, 1.6, "g")
+    for px, py in ((lx, ly), (rx, ry)):
+        c.line((px, py), (px - 4, py + 9), .3, "s").line((px, py), (px + 4, py + 9), .3, "s")
+        c.poly([(px - 6, py + 9), (px + 6, py + 9), (px + 4, py + 11.5), (px - 4, py + 11.5)], "g")
+    heavy = (lx, ly) if tilt > 0 else (rx, ry)
+    if tilt:
+        c.ellipse(heavy[0] - 1.5, heavy[1] + 7.8, 2, 1.4, "a").ellipse(heavy[0] + 1.8, heavy[1] + 7.6, 2, 1.4, "a")
+    else:
+        c.ellipse(lx, ly + 7.8, 2, 1.4, "a").ellipse(rx, ry + 7.8, 2, 1.4, "a")
+    return c.colours()
+
+
+def town(lit):
+    """Three houses and a tower; window pattern changes with `lit`."""
+    c = Canvas(40, 30)
+    for x0, w, h, roof in ((3, 9, 9, "c"), (13, 8, 14, "l"), (23, 7, 20, "l"), (31, 7, 10, "c")):
+        c.poly([(x0, 26), (x0 + w, 26), (x0 + w, 26 - h), (x0, 26 - h)], "l" if roof == "c" else "s")
+        c.poly([(x0 - 1, 26 - h), (x0 + w + 1, 26 - h), (x0 + w / 2, 26 - h - 4)], roof)
+    col = c.colours()
+    rng = random.Random(lit)
+    for x0, w, h, _ in ((3, 9, 9, ""), (13, 8, 14, ""), (23, 7, 20, ""), (31, 7, 10, "")):
+        for yy in range(26 - h + 2, 25, 3):
+            for xx in range(x0 + 2, x0 + w - 1, 3):
+                col[(xx, yy)] = "#ffd05a" if rng.random() < .55 else "#232030"
+    for x in range(0, 40):
+        col[(x, 27)] = "#2a2f3c"
+        col[(x, 28)] = "#3a4152" if x % 4 else "#e6e1d3"
+    return col
+
+
+def cart(frame):
+    c = Canvas(10, 7)
+    c.poly([(1, 1), (9, 1), (9, 4.5), (1, 4.5)], "c").ellipse(3, 5.2, 1.3, 1.3, "s").ellipse(7, 5.2, 1.3, 1.3, "s")
+    col = c.colours()
+    col[(9 if frame else 8, 2)] = "#fff3c4"
+    return col

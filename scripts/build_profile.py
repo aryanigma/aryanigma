@@ -7,7 +7,7 @@ from pathlib import Path
 import random
 
 from pixel import rects, swap
-from sprites import BLUE_FIRE, MOUTH, WARM_FIRE, body, brazier, breath, flame, raven, tail, wing
+from sprites import BLUE_FIRE, MOUTH, WARM_FIRE, balance, body, brazier, breath, cart, flame, hourglass, raven, tail, town, wing
 from typeset import outline
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -167,10 +167,90 @@ def hero():
     return svg(w, h, body_svg, css, "Aryan Ali Khan", desc)
 
 
+# ------------------------------------------------------------------ section plates, project cards, footer
+
+def text(s, x, y, size, fill, anchor="start", tracking=0.0, face="label"):
+    d, w = outline(s, x, y, size, anchor, tracking, face)
+    return f'<path d="{d}" fill="{fill}"/>', w
+
+
+def plate(numeral, label):
+    """Section header: numeral, spaced caps, gold rules either side meeting at small diamonds."""
+    w, h = 1200, 110
+    t, tw = text(label, w / 2, 70, 26, PALE, "middle", 8)
+    n, _ = text(numeral, w / 2, 34, 15, BRONZE, "middle", 4)
+    half = tw / 2 + 36
+    rules = "".join(
+        f'<rect x="{x0:.0f}" y="61" width="{x1 - x0:.0f}" height="2" fill="url(#bronze)" opacity=".8"/>'
+        f'<rect x="{xd - 4:.0f}" y="58" width="8" height="8" transform="rotate(45 {xd:.0f} 62)" fill="{BRONZE_HI}"/>'
+        for x0, x1, xd in ((120, w / 2 - half, w / 2 - half + 10), (w / 2 + half, w - 120, w / 2 + half - 10)))
+    body = f"<defs>{gradients()}</defs>{n}{t}{rules}"
+    return svg(w, h, body, "", f"{numeral} {label}", "")
+
+
+PROJECTS = (
+    ("chronorift", "CHRONORIFT", ["A turn-based RPG run as", "three processes that share", "memory and wait their turn."], "C++  ·  LINUX  ·  IPC"),
+    ("aval", "AVAL SYSTEMS", ["Reconciliation that matches", "the sure things, weighs the", "rest, and asks a person."], "JAVA  ·  PGVECTOR  ·  OLLAMA"),
+    ("citymind", "CITYMIND", ["A city that plans its routes", "and plans them again when", "a street closes."], "PYTHON  ·  D* LITE  ·  PIXIJS"),
+)
+
+
+def card(key, name, lines, tags):
+    w, h = 400, 520
+    if key == "chronorift":
+        icon, css = swap([rects(hourglass(i)) for i in range(4)], [0, 1, 2, 3, 3, 3], 3.6, "hg")
+    elif key == "aval":
+        icon, css = swap([rects(balance(t)) for t in (-1, 0, 1)], [0, 0, 1, 2, 2, 1], 4.2, "bl")
+    else:
+        towns, css = swap([rects(town(i)) for i in (1, 2, 3)], [0, 1, 2], 3.0, "tw")
+        carts, css2 = swap([rects(cart(0)), rects(cart(1))], [0, 1], .5, "ct")
+        icon = (towns + f'<g style="animation:drive 6s linear infinite"><g transform="translate(0 24.2) scale(.45)">{carts}</g></g>')
+        css += css2 + "@keyframes drive{from{transform:translateX(-6px)}to{transform:translateX(42px)}}"
+    title, tw = text(name, w / 2, 330, 24, PALE, "middle", 5)
+    body_lines = "".join(text(l, w / 2, 378 + i * 27, 18, MUTED, "middle", 0, "italic")[0] for i, l in enumerate(lines))
+    tag, _ = text(tags, w / 2, 482, 12, BRONZE, "middle", 2.5)
+    body = (f"<defs>{gradients()}"
+            f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset="1" stop-color="{NIGHT2}"/></linearGradient></defs>'
+            f'<rect width="{w}" height="{h}" rx="6" fill="url(#sky)"/>'
+            f'<ellipse cx="{w / 2}" cy="250" rx="120" ry="10" fill="#0a0d16" opacity=".6"/>'
+            f'<g transform="translate(40 30) scale(8)" shape-rendering="crispEdges">{icon}</g>'
+            f'{title}<rect x="{w / 2 - tw / 2:.0f}" y="344" width="{tw:.0f}" height="1.5" fill="url(#bronze)" opacity=".7"/>'
+            f'{body_lines}{tag}'
+            f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="6" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>')
+    return svg(w, h, body, css, name.title(), f"{name.title()}: {' '.join(lines)} Built with {tags.title()}.")
+
+
+def footer():
+    rng = random.Random(5)
+    w, h = 1200, 200
+    warm = [rects({(x + 8, y + 1): c for (x, y), c in flame(WARM_FIRE[1:], k, 7).items()}) for k in (1, 2)]
+    fl, fl_css = swap(warm, [0, 1], .5, "ff")
+    birds, bird_css = swap([rects(raven(0)), rects(raven(1))], [0] * 7 + [1], 3.4, "fr")
+    sig, sw = text("aryanigma", w / 2, 92, 46, PALE, "middle", 1, "italic")
+    flakes, snow_css = snow(rng, w, h)
+    body = (f"<defs>{gradients()}"
+            f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="{NIGHT2}"/><stop offset="1" stop-color="{NIGHT}"/></linearGradient>'
+            f'<radialGradient id="warmglow"><stop stop-color="{EMBER}" stop-opacity=".35"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect width="{w}" height="{h}" fill="url(#sky)"/>'
+            f'<rect y="160" width="{w}" height="40" fill="#1c2029"/><rect y="160" width="{w}" height="4" fill="#5a6378"/>'
+            f'{sig}<rect x="{w / 2 - sw / 2:.0f}" y="112" width="{sw:.0f}" height="1.5" fill="url(#bronze)"/>'
+            + sparkle(w // 2, 113, 5, BRONZE_HI)
+            + f'<ellipse cx="1012" cy="128" rx="70" ry="40" fill="url(#warmglow)"/>'
+            f'<g transform="translate(972 100) scale(5)" shape-rendering="crispEdges">{rects(brazier())}{fl}</g>'
+            f'<g transform="translate(160 112) scale(4)" shape-rendering="crispEdges">{birds}</g>'
+            + flakes)
+    return svg(w, h, body, fl_css + bird_css + snow_css, "aryanigma", "Signed aryanigma, beside a lit brazier and a raven on the wall.")
+
+
 def main():
-    text = hero()
-    (ASSETS / "hero.svg").write_text(text, encoding="utf-8", newline="\n")
-    print(f"hero.svg {len(text) / 1024:.1f} KB")
+    files = {"hero.svg": hero(), "footer.svg": footer(),
+             "plate-hoard.svg": plate("I", "THE HOARD"), "plate-work.svg": plate("II", "THE WORK"),
+             "plate-armory.svg": plate("III", "THE ARMORY")}
+    for p in PROJECTS:
+        files[f"card-{p[0]}.svg"] = card(*p)
+    for name, text_ in files.items():
+        (ASSETS / name).write_text(text_, encoding="utf-8", newline="\n")
+        print(f"{name:22} {len(text_) / 1024:6.1f} KB")
 
 
 if __name__ == "__main__":

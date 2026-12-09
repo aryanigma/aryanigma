@@ -79,9 +79,9 @@ def streaks(days, today):
 
 # ------------------------------------------------------------------ render
 
-def text(s, x, y, size, fill, anchor="start", tracking=0.0, extra=""):
-    d, _ = outline(s, x, y, size, anchor, tracking)
-    return f'<path d="{d}" fill="{fill}" {extra}/>'
+def text(s, x, y, size, fill, anchor="start", tracking=0.0, face="label"):
+    d, w = outline(s, x, y, size, anchor, tracking, face)
+    return f'<path d="{d}" fill="{fill}"/>'
 
 
 def mound(n, top):
@@ -111,47 +111,39 @@ def mound(n, top):
     return col
 
 
-def hoard(years, x, y, w, scale, now):
-    items = sorted(years.items())
-    top = max(years.values()) or 1
-    slot = w / len(items)
+COIN = ("#5a4416", "#8a6a24", "#c9a24a", "#e9c46a", "#fff1b8")
+
+
+def coin(x, y, level, title):
+    """An 11px pixel coin, brighter with more commits; an empty day is a dim socket."""
+    if not level:
+        return f'<rect x="{x + 4}" y="{y + 4}" width="3" height="3" fill="#262c3a"/>'
+    c, rim = COIN[level], COIN[max(level - 2, 0)]
+    return (f'<g><title>{title}</title><rect x="{x + 3}" y="{y}" width="5" height="11" fill="{rim}"/><rect x="{x}" y="{y + 3}" width="11" height="5" fill="{rim}"/>'
+            f'<rect x="{x + 1}" y="{y + 1}" width="9" height="9" fill="{rim}"/><rect x="{x + 2}" y="{y + 2}" width="7" height="7" fill="{c}"/>'
+            f'<rect x="{x + 3}" y="{y + 3}" width="2" height="2" fill="#fff6d0" opacity=".8"/></g>')
+
+
+def calendar(days, year, now, x, y, cell=17):
+    first = date(year, 1, 1)
+    offset = (first.weekday() + 1) % 7  # Sunday-first rows, like GitHub
+    last = date(year, 12, 31)
     out = []
-    for i, (yr, n) in enumerate(items):
-        cx = x + slot * i + slot / 2
-        live = yr == now.year
-        pile = mound(n, top)
-        peak = min((py for (_, py), col in pile.items() if col != OUTLINE), default=29)
-        out.append(f'<g transform="translate({cx - 26 * scale:.0f} {y - 30 * scale:.0f}) scale({scale})" shape-rendering="crispEdges">{rects(pile)}</g>')
-        out.append(text(f"{n:,}", cx, y - (30 - peak) * scale - 14, 26, PALE, "middle"))
-        out.append(text(str(yr), cx, y + 30, 16, BRONZE if live else MUTED, "middle", 3))
-    return "".join(out)
+    d = first
+    while d <= last:
+        wk, wd = ((d - first).days + offset) // 7, ((d - first).days + offset) % 7
+        cx, cy = x + wk * cell, y + wd * cell
+        if d.day == 1:
+            out.append(text(d.strftime("%b").upper(), cx, y - 12, 13, MUTED, tracking=2))
+        if d <= now.date():
+            n = days.get(d, 0)
+            level = 0 if not n else 1 if n < 3 else 2 if n < 6 else 3 if n < 12 else 4
+            out.append(coin(cx, cy, level, f"{d:%d %b %Y} · {n} commit{'' if n == 1 else 's'}"))
+        d += timedelta(days=1)
+    return f'<g shape-rendering="crispEdges">{"".join(out)}</g>'
 
 
-def embers(days, now, x, y, w):
-    """This year as a row of pixel embers: one per day, brighter with more commits."""
-    first = date(now.year, 1, 1)
-    count = (date(now.year, 12, 31) - first).days + 1
-    step = w / count
-    top = max((days.get(first + timedelta(i), 0) for i in range(count)), default=0) or 1
-    cells = []
-    for i in range(count):
-        d = first + timedelta(i)
-        n = days.get(d, 0)
-        if d > now.date():
-            continue
-        if not n:
-            cells.append(f'<rect x="{x + i * step:.1f}" y="{y - 2}" width="{step:.1f}" height="2" fill="#2a3142"/>')
-            continue
-        level = min(4, 1 + int(4 * (n / top) ** .5))
-        colour = ("#8a2a12", "#e0561f", "#ff9a2e", "#ffd05a", "#fff3c4")[level]
-        hh = 4 * (level + 1)
-        cells.append(f'<rect x="{x + i * step:.1f}" y="{y - hh}" width="{step:.1f}" height="{hh}" fill="{colour}"><title>{d:%d %b} · {n}</title></rect>')
-    months = "".join(text(date(now.year, m, 1).strftime("%b").upper(), x + (date(now.year, m, 1) - first).days * step, y + 22, 11, MUTED, tracking=2)
-                     for m in range(1, 13))
-    return f'<g shape-rendering="crispEdges">{"".join(cells)}</g>{months}'
-
-
-def glints(rng, area, n=9):
+def glints(rng, area, n=7):
     x0, y0, x1, y1 = area
     return "".join(
         sparkle(round(rng.uniform(x0, x1)), round(rng.uniform(y0, y1)), rng.choice((4, 5, 7)), "#ffe39a",
@@ -160,63 +152,70 @@ def glints(rng, area, n=9):
 
 
 CSS = "@keyframes glint{0%,70%,100%{opacity:0}80%{opacity:1}}"
+PANEL_W, PANEL_H = 1200, 450
 
 
-def render(dates, now, mobile=False):
-    days = Counter(dates)
-    years = Counter(d.year for d in dates) or Counter({now.year: 0})
-    total = sum(years.values())
-    longest, current = streaks(days, now.date())
-    busiest = max(days, key=days.get) if days else None
-    facts = [f"longest streak  {longest} days", f"current streak  {current} days"]
-    if busiest:
-        facts.append(f"busiest day  {busiest:%d %B}, {days[busiest]} commits")
-    rng = random.Random(9)
-    w = 720 if mobile else 1200
-    lx = 56 if mobile else 64
-    title, tw = outline("THE HOARD", lx, 74, 34, tracking=6)
-    head = (f'<path d="{title}" fill="{PALE}"/><rect x="{lx}" y="90" width="{tw:.0f}" height="2" fill="url(#bronze)"/>'
-            + sparkle(round(lx + tw / 2), 91, 5, "#ecd08a")
-            + text("EVERY COMMIT, EVERY BRANCH, EVERY REPOSITORY", lx, 120, 13, MUTED, tracking=2.6))
-    if mobile:
-        nums = (text(f"{total:,}", lx - 4, 232, 104, "url(#bronze)") + text("commits, public and private", lx, 270, 20, PALE)
-                + "".join(text(s, lx, 314 + i * 28, 17, MUTED) for i, s in enumerate(facts)))
-        pile = hoard(years, 40, 620, 640, 7, now)
-        ey, h = 760, 820
-    else:
-        nums = (text(f"{total:,}", lx - 6, 250, 120, "url(#bronze)") + text("commits, public and private", lx, 292, 22, PALE)
-                + "".join(text(s, lx, 338 + i * 28, 17, MUTED) for i, s in enumerate(facts)))
-        pile = hoard(years, 560, 360, 580, 7, now)
-        ey, h = 500, 560
-    body = (
-        f"<defs>{gradients()}"
-        f'<linearGradient id="panel" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset="1" stop-color="#1b2030"/></linearGradient>'
-        f"</defs>"
-        f'<rect width="{w}" height="{h}" fill="url(#panel)"/>'
-        + head + nums + pile
-        + glints(rng, (w * .5 if not mobile else 60, 180 if not mobile else 420, w - 60, 340 if not mobile else 600))
-        + text(f"{now.year}, ONE EMBER A DAY", lx, ey - 40, 12, MUTED, tracking=3)
-        + embers(days, now, lx, ey, w - 2 * lx)
-        + f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>'
+def panel(days, years, year, now, oy=0):
+    """One year: count, runs, a coin heap scaled against the best year, and a coin per day."""
+    n = years.get(year, 0)
+    year_days = {d: c for d, c in days.items() if d.year == year}
+    longest, current = streaks(year_days, now.date() if year == now.year else date(year, 12, 31))
+    facts = [f"LONGEST RUN  {longest} DAYS"] + ([f"CURRENT RUN  {current} DAYS"] if year == now.year else [])
+    rng = random.Random(year)
+    heap = mound(n, max(years.values()) or 1)
+    return (
+        f'<g transform="translate(0 {oy})">'
+        f'<rect width="{PANEL_W}" height="{PANEL_H}" fill="url(#panel)"/>'
+        + text(str(year), 64, 70, 20, BRONZE, tracking=6)
+        + f'<rect x="64" y="84" width="60" height="2" fill="url(#bronze)"/>'
+        + text(f"{n:,}", 58, 192, 104, "url(#bronze)", face="bold")
+        + text("commits" if n != 1 else "commit", 64, 228, 24, MUTED, face="italic")
+        + "".join(text(s, 380 + i * 270, 150, 15, PALE, tracking=2.5) for i, s in enumerate(facts))
+        + f'<g transform="translate({1150 - 52 * 6} {40}) scale(6)" shape-rendering="crispEdges">{rects(heap)}</g>'
+        + glints(rng, (850, 60, 1140, 210))
+        + calendar(days, year, now, (PANEL_W - 53 * 17) / 2, 296)
+        + f'<rect x=".5" y=".5" width="{PANEL_W - 1}" height="{PANEL_H - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>'
+        + "</g>"
     )
-    desc = (f"{total:,} commits on every branch of every repository, public and private. By year: "
-            + ", ".join(f"{y}: {n:,}" for y, n in sorted(years.items()))
-            + f". Longest streak {longest} days, current streak {current} days.")
-    return svg(w, h, body, CSS, f"The hoard — {total:,} commits", desc)
+
+
+def document(inner, h, title, desc):
+    defs = (f"<defs>{gradients()}"
+            f'<linearGradient id="panel" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset="1" stop-color="#1b2030"/></linearGradient></defs>')
+    return svg(PANEL_W, h, defs + inner, CSS, title, desc)
+
+
+def render(dates, now, archive=False):
+    """This year's panel, or (archive=True) every earlier year stacked newest first."""
+    days = Counter(dates)
+    years = Counter(d.year for d in dates)
+    years.setdefault(now.year, 0)
+    total = sum(years.values())
+    summary = ", ".join(f"{y}: {n:,}" for y, n in sorted(years.items()))
+    if not archive:
+        return document(panel(days, years, now.year, now), PANEL_H, f"{now.year}: {years[now.year]:,} commits",
+                        f"{years[now.year]:,} commits in {now.year} on every branch of every repository, public and private. "
+                        f"{total:,} across all years ({summary}).")
+    past = sorted((y for y in years if y < now.year), reverse=True)
+    gap = 24
+    inner = "".join(panel(days, years, y, now, i * (PANEL_H + gap)) for i, y in enumerate(past))
+    h = max(len(past), 1) * (PANEL_H + gap) - gap
+    if not past:
+        inner = f'<rect width="{PANEL_W}" height="{PANEL_H}" fill="url(#panel)"/>' + text("NO EARLIER YEARS YET", PANEL_W / 2, 230, 20, MUTED, "middle", 4)
+    return document(inner, h, "Earlier years", f"Commits in earlier years: {summary}.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--output", type=Path, default=ASSETS / "hoard.svg")
-    parser.add_argument("--mobile-output", type=Path, default=ASSETS / "hoard-mobile.svg")
+    parser.add_argument("--out-dir", type=Path, default=ASSETS)
     args = parser.parse_args()
     token = os.environ.get("PROFILE_ACTIVITY_TOKEN")
     if not token:
         parser.exit(2, "Set PROFILE_ACTIVITY_TOKEN (classic token with repo + read:org).\n")
     now = datetime.now(LOCAL_TZ)
     dates = commit_dates(token)
-    args.output.write_text(render(dates, now), encoding="utf-8", newline="\n")
-    args.mobile_output.write_text(render(dates, now, mobile=True), encoding="utf-8", newline="\n")
+    (args.out_dir / "hoard.svg").write_text(render(dates, now), encoding="utf-8", newline="\n")
+    (args.out_dir / "hoard-archive.svg").write_text(render(dates, now, archive=True), encoding="utf-8", newline="\n")
     print("Hoard:", dict(sorted(Counter(d.year for d in dates).items())))
 
 
