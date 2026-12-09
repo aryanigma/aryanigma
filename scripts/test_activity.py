@@ -1,4 +1,4 @@
-"""python scripts/test_activity.py — offline checks for the chronicle."""
+"""python scripts/test_activity.py — offline checks for the hoard."""
 from datetime import date, datetime, timedelta, timezone
 import xml.dom.minidom
 
@@ -13,6 +13,6 @@ dates = [date(2025, 3, 1)] * 13 + [date(2026, 1, 1) + timedelta(i % 340) for i i
 for mobile in (False, True):
     out = render(dates, now, mobile=mobile)
     xml.dom.minidom.parseString(out)
-    assert "703 commits" in out and "2026: 690" in out and "2025: 13" in out
+    assert "703 commits on" in out and "2026: 690" in out and "2025: 13" in out
 assert "0 commits" in render([], now)  # a fresh account still renders
 print("ok")

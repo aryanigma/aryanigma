@@ -1,4 +1,4 @@
-name: Refresh the chronicle
+name: Refresh the hoard
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Render the chronicle
+      - name: Render the hoard
         id: render
         env:
           PROFILE_ACTIVITY_TOKEN: ${{ secrets.PROFILE_ACTIVITY_TOKEN }}
@@ -35,8 +35,8 @@ jobs:
           fi
           python3 -m pip install --quiet fonttools
           python3 scripts/generate_activity.py \
-            --output "$RUNNER_TEMP/chronicle.svg" \
-            --mobile-output "$RUNNER_TEMP/chronicle-mobile.svg"
+            --output "$RUNNER_TEMP/hoard.svg" \
+            --mobile-output "$RUNNER_TEMP/hoard-mobile.svg"
           echo 'ready=true' >> "$GITHUB_OUTPUT"
       - name: Publish to the profile-data branch
         if: steps.render.outputs.ready == 'true'
@@ -48,12 +48,12 @@ jobs:
           else
             git switch --orphan profile-data
           fi
-          cp "$RUNNER_TEMP/chronicle.svg" "$RUNNER_TEMP/chronicle-mobile.svg" .
-          git add chronicle.svg chronicle-mobile.svg
+          cp "$RUNNER_TEMP/hoard.svg" "$RUNNER_TEMP/hoard-mobile.svg" .
+          git add hoard.svg hoard-mobile.svg
           if git diff --cached --quiet; then
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'Refresh the chronicle'
+              commit -m 'Refresh the hoard'
           git push origin HEAD:refs/heads/profile-data

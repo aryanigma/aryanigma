@@ -1,4 +1,4 @@
-"""Render the Chronicle: every commit you authored, on every branch of every repo you can reach, by year.
+"""Render the Hoard: every commit you authored, on every branch of every repo you can reach, by year.
 
 GitHub's own graph only counts default-branch commits in repos it attributes to you. This walks all branches of
 every repo you own, collaborate on, or reach through an organisation, and dedupes commits by SHA. Only counts and
@@ -19,7 +19,8 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from build_profile import BRONZE, CRIMSON, EMBER, FLAME, MUTED, NIGHT, PALE, gradients, svg
+from build_profile import BRONZE, MUTED, NIGHT, PALE, gradients, sparkle, svg
+from pixel import MATS, OUTLINE, Canvas, rects
 from typeset import outline
 
 PROFILE = "aryanigma"
@@ -83,71 +84,82 @@ def text(s, x, y, size, fill, anchor="start", tracking=0.0, extra=""):
     return f'<path d="{d}" fill="{fill}" {extra}/>'
 
 
-def banners(years, x, y, w, h, now):
-    """One hanging banner per year, length by commits, swaying on a bronze rod."""
+def mound(n, top):
+    """A pixel heap of coins and a few gems: wider and taller with more commits."""
+    rng = random.Random(n)
+    r = 3 + 21 * (n / top) ** .55 if n else 0
+    c = Canvas(52, 30)
+    if not r:
+        c.line((22, 29), (30, 29), .6, "s")  # an empty year still marks its place
+        return c.colours()
+    tall = r * .8
+    c.poly([(26 - r, 30)] + [(26 + dx, 30 - tall * (1 - abs(dx) / r) ** 1.25) for dx in [r * (k / 10 - 1) for k in range(21)]] + [(26 + r, 30)], "g")
+    for _ in range(int(r * .7)):  # coins resting on the slope
+        dx = rng.uniform(-r * .85, r * .85)
+        c.ellipse(26 + dx, 30 - tall * (1 - abs(dx) / r) ** 1.25 + .6, 1.5, 1.1, "g")
+    col = c.colours()
+    for (x, y), v in list(col.items()):
+        if v != MATS["g"][0]:
+            continue
+        roll = rng.random()
+        if (x + 2 * y) % 5 == 0:
+            col[(x, y)] = MATS["g"][2]  # coin rims
+        elif roll < .07:
+            col[(x, y)] = "#fff6d0"
+        elif roll < .085:
+            col[(x, y)] = rng.choice(("#d6304a", "#3fbf7f", "#4aa3ff"))
+    return col
+
+
+def hoard(years, x, y, w, scale, now):
     items = sorted(years.items())
     top = max(years.values()) or 1
     slot = w / len(items)
-    bw = min(96, slot * .62)
-    out = [f'<path d="M{x - 10} {y}H{x + w + 10}" stroke="{BRONZE}" stroke-width="5" stroke-linecap="round"/>',
-           f'<circle cx="{x - 14}" cy="{y}" r="7" fill="url(#bronze)"/><circle cx="{x + w + 14}" cy="{y}" r="7" fill="url(#bronze)"/>']
-    rng = random.Random(4)
+    out = []
     for i, (yr, n) in enumerate(items):
-        length = 110 + (h - 110) * n / top
-        bx = x + slot * i + (slot - bw) / 2
-        cx = bx + bw / 2
+        cx = x + slot * i + slot / 2
         live = yr == now.year
-        cloth = "url(#live)" if live else "url(#cloth)"
-        notch = 26
-        shape = (f"M{bx:.0f} {y + 6}H{bx + bw:.0f}V{y + length:.0f}L{cx:.0f} {y + length - notch:.0f}L{bx:.0f} {y + length:.0f}Z")
-        sway = rng.uniform(3.5, 5.5)
-        out.append(
-            f'<g><animateTransform attributeName="transform" type="rotate" values="-1.2 {cx:.0f} {y};1.2 {cx:.0f} {y};-1.2 {cx:.0f} {y}" '
-            f'dur="{sway:.1f}s" begin="{-rng.uniform(0, sway):.1f}s" repeatCount="indefinite" calcMode="spline" keySplines=".5 0 .5 1;.5 0 .5 1"/>'
-            f'<path d="{shape}" fill="{cloth}"/>'
-            f'<path d="{shape}" fill="none" stroke="{BRONZE}" stroke-opacity=".55" stroke-width="1.5" transform="translate(0 0)"/>'
-            f'<path d="M{bx + 6:.0f} {y + 12}H{bx + bw - 6:.0f}" stroke="{BRONZE}" stroke-opacity=".5"/>'
-            + text(str(yr), cx, y + 40, 20, PALE, "middle", 2)
-            + text(f"{n:,}", cx, y + length - notch - 14, 26 if bw > 70 else 20, "url(#bronze)", "middle")
-            + "</g>"
-        )
+        pile = mound(n, top)
+        peak = min((py for (_, py), col in pile.items() if col != OUTLINE), default=29)
+        out.append(f'<g transform="translate({cx - 26 * scale:.0f} {y - 30 * scale:.0f}) scale({scale})" shape-rendering="crispEdges">{rects(pile)}</g>')
+        out.append(text(f"{n:,}", cx, y - (30 - peak) * scale - 14, 26, PALE, "middle"))
+        out.append(text(str(yr), cx, y + 30, 16, BRONZE if live else MUTED, "middle", 3))
     return "".join(out)
 
 
-def embers(days, now, x, y, w, h):
-    """This year as a line of embers: one stroke per day, height by commits."""
+def embers(days, now, x, y, w):
+    """This year as a row of pixel embers: one per day, brighter with more commits."""
     first = date(now.year, 1, 1)
     count = (date(now.year, 12, 31) - first).days + 1
     step = w / count
     top = max((days.get(first + timedelta(i), 0) for i in range(count)), default=0) or 1
-    strokes = []
+    cells = []
     for i in range(count):
         d = first + timedelta(i)
         n = days.get(d, 0)
         if d > now.date():
-            strokes.append(f'<path d="M{x + i * step:.1f} {y}v-2" stroke="{MUTED}" stroke-opacity=".25"/>')
-        elif n:
-            hh = 6 + (h - 6) * (n / top) ** .6
-            strokes.append(f'<path d="M{x + i * step:.1f} {y}v-{hh:.1f}" stroke="{FLAME if n >= top * .5 else EMBER}" stroke-opacity="{.55 + .45 * n / top:.2f}"><title>{d:%d %b} · {n}</title></path>')
-        else:
-            strokes.append(f'<path d="M{x + i * step:.1f} {y}v-2" stroke="{MUTED}" stroke-opacity=".5"/>')
-    months = "".join(text(date(now.year, m, 1).strftime("%b").upper(), x + (date(now.year, m, 1) - first).days * step, y + 26, 12, MUTED, tracking=2)
+            continue
+        if not n:
+            cells.append(f'<rect x="{x + i * step:.1f}" y="{y - 2}" width="{step:.1f}" height="2" fill="#2a3142"/>')
+            continue
+        level = min(4, 1 + int(4 * (n / top) ** .5))
+        colour = ("#8a2a12", "#e0561f", "#ff9a2e", "#ffd05a", "#fff3c4")[level]
+        hh = 4 * (level + 1)
+        cells.append(f'<rect x="{x + i * step:.1f}" y="{y - hh}" width="{step:.1f}" height="{hh}" fill="{colour}"><title>{d:%d %b} · {n}</title></rect>')
+    months = "".join(text(date(now.year, m, 1).strftime("%b").upper(), x + (date(now.year, m, 1) - first).days * step, y + 22, 11, MUTED, tracking=2)
                      for m in range(1, 13))
-    return (f'<clipPath id="reveal"><rect x="{x - 4}" y="{y - h - 10}" width="{w + 8}" height="{h + 14}" class="reveal"/></clipPath>'
-            f'<g clip-path="url(#reveal)" stroke-width="{max(1.2, step * .62):.1f}" stroke-linecap="round">{"".join(strokes)}</g>{months}')
+    return f'<g shape-rendering="crispEdges">{"".join(cells)}</g>{months}'
 
 
-def sparks(rng, x, y, w, n=14):
-    out, css = [], []
-    for i in range(n):
-        sx, dur = rng.uniform(x, x + w), rng.uniform(4, 8)
-        out.append(f'<circle cx="{sx:.0f}" cy="{y}" r="{rng.uniform(1, 2):.1f}" fill="{FLAME}" style="animation:rise{i} {dur:.1f}s linear {-rng.uniform(0, dur):.1f}s infinite"/>')
-        css.append(f"@keyframes rise{i}{{from{{transform:none;opacity:0}}15%{{opacity:.9}}to{{transform:translate({rng.uniform(-30, 30):.0f}px,-{rng.uniform(60, 120):.0f}px);opacity:0}}}}")
-    return "".join(out), "".join(css)
+def glints(rng, area, n=9):
+    x0, y0, x1, y1 = area
+    return "".join(
+        sparkle(round(rng.uniform(x0, x1)), round(rng.uniform(y0, y1)), rng.choice((4, 5, 7)), "#ffe39a",
+                f'opacity="0" style="animation:glint {rng.uniform(2.5, 5):.1f}s ease-in-out {-rng.uniform(0, 5):.1f}s infinite"')
+        for _ in range(n))
 
 
-CSS = (".reveal{transform-box:fill-box;transform-origin:left;animation:reveal 2.6s cubic-bezier(.3,.7,.2,1) .4s both}"
-       "@keyframes reveal{from{transform:scaleX(0)}}")
+CSS = "@keyframes glint{0%,70%,100%{opacity:0}80%{opacity:1}}"
 
 
 def render(dates, now, mobile=False):
@@ -156,56 +168,47 @@ def render(dates, now, mobile=False):
     total = sum(years.values())
     longest, current = streaks(days, now.date())
     busiest = max(days, key=days.get) if days else None
-    lines = [
-        f"longest streak  ·  {longest} days",
-        f"current streak  ·  {current} days",
-    ] + ([f"busiest day  ·  {busiest:%d %B} — {days[busiest]} commits"] if busiest else [])
+    facts = [f"longest streak  {longest} days", f"current streak  {current} days"]
+    if busiest:
+        facts.append(f"busiest day  {busiest:%d %B}, {days[busiest]} commits")
     rng = random.Random(9)
+    w = 720 if mobile else 1200
+    lx = 56 if mobile else 64
+    title, tw = outline("THE HOARD", lx, 74, 34, tracking=6)
+    head = (f'<path d="{title}" fill="{PALE}"/><rect x="{lx}" y="90" width="{tw:.0f}" height="2" fill="url(#bronze)"/>'
+            + sparkle(round(lx + tw / 2), 91, 5, "#ecd08a")
+            + text("EVERY COMMIT, EVERY BRANCH, EVERY REPOSITORY", lx, 120, 13, MUTED, tracking=2.6))
     if mobile:
-        w, lx = 720, 60
-        head = (text("THE CHRONICLE", lx, 80, 18, BRONZE, tracking=6)
-                + text(f"{total:,}", lx - 4, 200, 120, "url(#bronze)")
-                + text("commits — every branch, every repository", lx, 246, 23, PALE)
-                + text("public and private, counted by the hour", lx, 278, 18, MUTED)
-                + "".join(text(s, lx, 330 + i * 32, 19, PALE) for i, s in enumerate(lines)))
-        ban = banners(years, 90, 460, 540, 300, now)
-        ey = 900
-        ember = embers(days, now, 60, ey, 600, 70)
-        h = ey + 60
+        nums = (text(f"{total:,}", lx - 4, 232, 104, "url(#bronze)") + text("commits, public and private", lx, 270, 20, PALE)
+                + "".join(text(s, lx, 314 + i * 28, 17, MUTED) for i, s in enumerate(facts)))
+        pile = hoard(years, 40, 620, 640, 7, now)
+        ey, h = 760, 820
     else:
-        w, lx = 1200, 70
-        head = (text("THE CHRONICLE", lx, 84, 18, BRONZE, tracking=6)
-                + text(f"{total:,}", lx - 6, 214, 132, "url(#bronze)")
-                + text("commits — every branch, every repository", lx, 262, 24, PALE)
-                + text("public and private, counted by the hour", lx, 294, 18, MUTED)
-                + "".join(text(s, lx, 350 + i * 32, 19, PALE) for i, s in enumerate(lines)))
-        ban = banners(years, 640, 74, 480, 330, now)
-        ey = 590
-        ember = embers(days, now, 70, ey, 1060, 80)
-        h = ey + 56
-    rise, rise_css = sparks(rng, 70, ey - 6, w - 140)
-    ember_label = text(f"{now.year}, DAY BY DAY", lx, ey - 104 if not mobile else ey - 94, 13, MUTED, tracking=4)
+        nums = (text(f"{total:,}", lx - 6, 250, 120, "url(#bronze)") + text("commits, public and private", lx, 292, 22, PALE)
+                + "".join(text(s, lx, 338 + i * 28, 17, MUTED) for i, s in enumerate(facts)))
+        pile = hoard(years, 560, 360, 580, 7, now)
+        ey, h = 500, 560
     body = (
         f"<defs>{gradients()}"
-        f'<linearGradient id="panel" x2="0" y2="1"><stop stop-color="#0b1017"/><stop offset="1" stop-color="{NIGHT}"/></linearGradient>'
-        f'<linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#4a1616"/><stop offset="1" stop-color="#2a0c0c"/></linearGradient>'
-        f'<linearGradient id="live" x2="0" y2="1"><stop stop-color="#7a2414"/><stop offset="1" stop-color="{CRIMSON}"/></linearGradient>'
-        f'<linearGradient id="ember" x1="0" y1="1" x2="0" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="{EMBER}"/><stop offset="1" stop-color="{FLAME}"/></linearGradient>'
+        f'<linearGradient id="panel" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset="1" stop-color="#1b2030"/></linearGradient>'
         f"</defs>"
-        f'<rect width="{w}" height="{h}" rx="10" fill="url(#panel)"/>'
-        f'<rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="6" fill="none" stroke="{BRONZE}" stroke-opacity=".25"/>'
-        + head + ban + ember_label + ember + rise
+        f'<rect width="{w}" height="{h}" fill="url(#panel)"/>'
+        + head + nums + pile
+        + glints(rng, (w * .5 if not mobile else 60, 180 if not mobile else 420, w - 60, 340 if not mobile else 600))
+        + text(f"{now.year}, ONE EMBER A DAY", lx, ey - 40, 12, MUTED, tracking=3)
+        + embers(days, now, lx, ey, w - 2 * lx)
+        + f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>'
     )
     desc = (f"{total:,} commits on every branch of every repository, public and private. By year: "
             + ", ".join(f"{y}: {n:,}" for y, n in sorted(years.items()))
             + f". Longest streak {longest} days, current streak {current} days.")
-    return svg(w, h, body, CSS + rise_css, f"The Chronicle — {total:,} commits", desc)
+    return svg(w, h, body, CSS, f"The hoard — {total:,} commits", desc)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--output", type=Path, default=ASSETS / "chronicle.svg")
-    parser.add_argument("--mobile-output", type=Path, default=ASSETS / "chronicle-mobile.svg")
+    parser.add_argument("--output", type=Path, default=ASSETS / "hoard.svg")
+    parser.add_argument("--mobile-output", type=Path, default=ASSETS / "hoard-mobile.svg")
     args = parser.parse_args()
     token = os.environ.get("PROFILE_ACTIVITY_TOKEN")
     if not token:
@@ -214,7 +217,7 @@ def main():
     dates = commit_dates(token)
     args.output.write_text(render(dates, now), encoding="utf-8", newline="\n")
     args.mobile_output.write_text(render(dates, now, mobile=True), encoding="utf-8", newline="\n")
-    print("Chronicle:", dict(sorted(Counter(d.year for d in dates).items())))
+    print("Hoard:", dict(sorted(Counter(d.year for d in dates).items())))
 
 
 if __name__ == "__main__":
