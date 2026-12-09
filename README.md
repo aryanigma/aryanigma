@@ -1,18 +1,22 @@
 <div align="center">
 
-<a href="https://aryanaliminhas.com"><img src="./assets/hero.svg" width="100%" alt="Aryan Ali Khan: systems that keep running after dark. On a castle wall under a winter moon, a pixel frost dragon breathes blue fire into a brazier while a raven watches and snow falls." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/arrival.svg" width="100%" alt="Aryan Ali Khan: systems that keep running after dark. A pixel Aryan with a glowing wand stands on the shore of a night lake as lantern boats cross toward a lit castle." /></a>
 
-<a href="https://github.com/aryanigma?tab=repositories"><img src="./assets/plate-hoard.svg" width="100%" alt="I · The hoard" /></a>
+<img src="./assets/wiz/letter.svg" width="100%" alt="A letter: I study computer science at FAST since 2024 and build for clients at Trinity Byte since 2025. In 2026 I placed first in Pakistan in a national essay competition. Signed Aryan." />
+
+<img src="./assets/wiz/plate-vault.svg" width="100%" alt="I · The vault" />
+
+<img src="./assets/wiz/vault.svg" width="100%" alt="A mine cart carries a small Aryan to a round vault door that rolls aside onto heaps of gold, while a chained dragon stirs between torches." />
 
 <img src="./assets/hoard.svg" width="100%" alt="This year's commits on every branch of every repository, public and private: the count, the longest and current runs, a heap of gold, and one coin per day." />
 
 <details>
-<summary><b>Earlier years</b></summary>
+<summary><b>Earlier vaults</b></summary>
 <br />
 <img src="./assets/hoard-archive.svg" width="100%" alt="Every earlier year's commits, newest first, each with its runs, heap and calendar of coins." />
 </details>
 
-<a href="https://aryanaliminhas.com/projects"><img src="./assets/plate-work.svg" width="100%" alt="II · The work" /></a>
+<a href="https://aryanaliminhas.com/projects"><img src="./assets/wiz/plate-classrooms.svg" width="100%" alt="II · The classrooms" /></a>
 
 <table>
 <tr>
@@ -22,7 +26,7 @@
 </tr>
 </table>
 
-<a href="https://aryanaliminhas.com"><img src="./assets/plate-armory.svg" width="100%" alt="III · The armory" /></a>
+<img src="./assets/wiz/plate-wands.svg" width="100%" alt="III · The wand shop" />
 
 <img src="https://img.shields.io/badge/C%2B%2B-1b2030?style=flat-square&logo=cplusplus&logoColor=c9a24a" alt="C++" />
 <img src="https://img.shields.io/badge/Python-1b2030?style=flat-square&logo=python&logoColor=c9a24a" alt="Python" />
