@@ -1,40 +1,34 @@
-<picture>
-  <source media="(max-width: 700px)" srcset="./assets/hero-mobile.svg" />
-  <img src="./assets/hero.svg" width="100%" alt="Aryan Ali Khan, @aryanigma. Systems engineer working on applied AI, simulation and automation at Trinity Byte, Rawalpindi. The name decrypts from cipher text while a cipher machine's lampboard spells ARYANIGMA onto a paper tape." />
-</picture>
+<img src="./assets/hero.svg" width="100%" alt="Aryan Ali Khan, aryanigma, of Trinity Byte. Snow falls on a moonlit keep; a dragon beats its wings before the moon and breathes fire across the keep's towers." />
 
 <p align="center">
-  <a href="https://aryanaliminhas.com"><b>aryanaliminhas.com</b></a> &nbsp;·&nbsp;
-  <a href="mailto:aryanaliminhas.dev@gmail.com">email</a> &nbsp;·&nbsp;
-  <a href="https://github.com/aryanigma?tab=repositories">repositories</a>
+I build systems that have to keep working when things go wrong — simulations, schedulers, reconciliation engines.<br />
+Engineer at <b>Trinity Byte</b>, Rawalpindi. More at <a href="https://aryanaliminhas.com">aryanaliminhas.com</a>.
 </p>
 
-<img src="./assets/divider-log.svg" width="100%" alt="01 · Cipher log" />
+<br />
 
 <picture>
-  <source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/cipher-log-mobile.svg" />
-  <img src="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/cipher-log.svg" width="100%" alt="Cipher log: all-time commits across public and private repositories, commits by year, streaks, and this year's contribution lampboard. Refreshed automatically." />
+  <source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/chronicle-mobile.svg" />
+  <img src="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/chronicle.svg" width="100%" alt="The Chronicle: every commit on every branch of every repository, public and private, counted by year, with streaks and this year day by day." />
 </picture>
 
-<img src="./assets/divider-files.svg" width="100%" alt="02 · Decrypted files" />
+<br />
 
-<a href="https://aryanaliminhas.com/projects/chronorift"><img src="./assets/file-chronorift.svg" width="100%" alt="ChronoRift — three processes pass a semaphore token through shared memory while a watchdog checks for deadlock." /></a>
+### [ChronoRift](https://aryanaliminhas.com/projects/chronorift)
+`C++` `Linux` `POSIX shared memory` `semaphores`
 
-**ChronoRift** — a turn-based RPG in C++ built around Linux concurrency. Three processes share state through POSIX shared memory and semaphores, with scheduling, signal handling and deadlock detection. [Read the file →](https://aryanaliminhas.com/projects/chronorift)
+A turn-based RPG where the game itself is three processes. They share state through POSIX shared memory, take turns on semaphores, and a watchdog looks for deadlock.
 
-<a href="https://aryanaliminhas.com/projects/aval-systems"><img src="./assets/file-aval.svg" width="100%" alt="AVAL Systems — ledger rows match bank rows exactly or semantically; the unmatched row is held for human review." /></a>
+### [AVAL Systems](https://aryanaliminhas.com/projects/aval-systems)
+`Java` `PostgreSQL` `pgvector` `Ollama`
 
-**AVAL Systems** — a hybrid financial reconciliation engine. Deterministic matching first, semantic matching with pgvector and local Ollama embeddings next, and a human review stage for whatever is left. [Read the file →](https://aryanaliminhas.com/projects/aval-systems)
+Financial reconciliation that matches what it can exactly, matches the rest by meaning with local embeddings, and hands whatever is left to a person.
 
-<a href="https://aryanaliminhas.com/projects/citymind"><img src="./assets/file-citymind.svg" width="100%" alt="CityMind — an agent crosses a city grid; a blocked street triggers a D* Lite replan." /></a>
+### [CityMind](https://aryanaliminhas.com/projects/citymind)
+`Python` `D* Lite` `Flask` `Socket.IO` `PixiJS`
 
-**CityMind** — urban planning and routing simulation in Python. Hand-implemented D* Lite and friends, a Flask + Socket.IO backend, and a live PixiJS city. [Read the file →](https://aryanaliminhas.com/projects/citymind)
+A city that plans its own routes, and re-plans them when a street closes. The search algorithms are written by hand.
 
-<img src="./assets/divider-stack.svg" width="100%" alt="03 · Plugboard" />
+<br />
 
-<picture>
-  <source media="(max-width: 700px)" srcset="./assets/plugboard-mobile.svg" />
-  <img src="./assets/plugboard.svg" width="100%" alt="Stack plugboard: C++, POSIX, Java, PostgreSQL, pgvector, Ollama, Python, Flask, Socket.IO, PixiJS, React, Vite, FastAPI, Supabase — wired together by project." />
-</picture>
-
-<img src="./assets/tape.svg" width="100%" alt="End of transmission. Aryanigma signing off." />
+<p align="center"><sub><a href="mailto:aryanaliminhas.dev@gmail.com">write to me</a> &nbsp;·&nbsp; <a href="https://github.com/aryanigma?tab=repositories">repositories</a></sub></p>
