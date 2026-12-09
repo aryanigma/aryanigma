@@ -209,12 +209,16 @@ BOX_TONE = ("#6b1f29", "#2f3a5c", "#2f5a3c", "#5a3a22")
 GEMS = (("#d6304a", "#ff6d82"), ("#3fbf7f", "#86f0b6"), ("#4aa3ff", "#9fd0ff"), ("#e2b54a", "#ffe39a"))
 
 
-def glass(fill, gem):
-    """A tall hourglass, `fill` (0-1) of its gems already fallen."""
+def empty_glass():
     c = Canvas(18, 38, 1, 1)
     c.poly([(2, 3), (14, 3), (8.6, 17.5), (7.4, 17.5)], "i").poly([(7.4, 18.5), (8.6, 18.5), (14, 33), (2, 33)], "i")
     c.ellipse(8, 2, 8, 1.6, "d").ellipse(8, 34, 8, 1.6, "d").line((0.5, 2), (0.5, 34), .8, "d").line((15.5, 2), (15.5, 34), .8, "d")
-    col = c.colours()
+    return c.colours()
+
+
+def glass(fill, gem):
+    """A tall hourglass, `fill` (0-1) of its gems already fallen."""
+    col = empty_glass()
     base, hi = gem
     top_rows, bottom_rows = range(5, 17), range(19, 34)
     keep_top = round(len(top_rows) * (1 - fill))
@@ -241,15 +245,28 @@ def hourglasses():
     for i, ((n, unit, label), top, gem) in enumerate(zip(facts, tops, GEMS)):
         cx = 150 + i * 300
         x, y, s = cx - 9 * 5, 24, 5
-        out.append(f'<ellipse cx="{cx}" cy="{y + 36 * s}" rx="70" ry="8" fill="#07090f" opacity=".7"/>' + crisp(x, y, s, rects(glass(min(n / top, 1), gem))))
-        out.append(f'<rect x="{cx - 2}" y="{y + 18.5 * s}" width="4" height="{15 * s * (1 - min(n / top, 1)) + 4:.0f}" fill="{gem[1]}" opacity=".8" '
-                   f'style="animation:pour {1 + i * .13:.2f}s linear infinite"/>')
+        level = min(n / top, 1)
+        dur = 9 + i * .7  # each glass on its own clock, so they never move in step
+        # pour (8 slots), hold (8), rewind like a time-turner (4), rest (2): 22 equal slots
+        order = list(range(8)) + [7] * 8 + [7, 5, 3, 1] + [0, 0]
+        empty = empty_glass()
+        gems = [{p: c for p, c in glass(level * k / 7, gem).items() if empty.get(p) != c} for k in range(8)]
+        frames, frames_css = swap([rects(g) for g in gems], order, dur, f"hg{i}")
+        frames = rects(empty) + frames  # the glass drawn once; only the gems change
+        css += frames_css + (f"@keyframes stream{i}{{0%{{opacity:.85}}{8 / 22 * 100:.1f}%,100%{{opacity:0}}}}"
+                             f"@keyframes rewind{i}{{0%,{16 / 22 * 100:.1f}%{{opacity:0}}{17 / 22 * 100:.1f}%{{opacity:1}}{20 / 22 * 100:.1f}%,100%{{opacity:0}}}}")
+        out.append(f'<ellipse cx="{cx}" cy="{y + 36 * s}" rx="70" ry="8" fill="#07090f" opacity=".7"/>' + crisp(x, y, s, frames))
+        out.append(f'<rect x="{cx - 2}" y="{y + 18.5 * s}" width="4" height="{15 * s * (1 - level) + 4:.0f}" fill="{gem[1]}" opacity="0" '
+                   f'style="animation:stream{i} {dur}s step-end infinite"/>')
+        out.append(f'<g opacity="0" style="animation:rewind{i} {dur}s linear infinite">'
+                   f'<circle cx="{cx}" cy="{y + 18 * s}" r="70" fill="url(#turn)"/>'
+                   + sparkle(cx - 30, y + 8 * s, 6, BRONZE_HI) + sparkle(cx + 28, y + 26 * s, 5, BRONZE_HI) + sparkle(cx + 4, y + 2 * s, 4, PALE) + '</g>')
         out.append(text(str(n), cx, 290, 44, "url(#bronze)", "middle", 2, "bold")[0])
         out.append(text(unit, cx, 316, 13, MUTED, "middle", 3, "italic")[0])
         out.append(text(label, cx, 352, 13, PALE, "middle", 3.5)[0])
     defs, bg = sky(w, h)
+    defs += '<radialGradient id="turn"><stop stop-color="#ffe27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>'
     body = f"<defs>{gradients()}{defs}</defs>{bg}{''.join(out)}{frame(w, h)}"
-    css = "@keyframes pour{50%{opacity:.35}}"
     desc = ", ".join(f"{label.lower()}: {n} {unit.lower()}" for n, unit, label in facts)
     return svg(w, h, body, css, "Hourglasses", desc[0].upper() + desc[1:] + ".")
 
