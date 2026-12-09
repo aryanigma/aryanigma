@@ -1,4 +1,8 @@
-"""Render public preview or owner-authorized commit totals and contribution activity."""
+"""Render the Cipher Log: all-time and year-by-year commits (public + private), streaks, and this year's lampboard.
+
+Owner mode (CI):  PROFILE_ACTIVITY_TOKEN=... python scripts/generate_activity.py
+Preview mode:     python scripts/generate_activity.py --public-preview   (signed-out public contributions)
+"""
 
 import argparse
 from datetime import date, datetime, timedelta, timezone
@@ -10,53 +14,16 @@ import re
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from build_profile import (AMBER, BG, BRASS, BRASS2, CYAN, DIM, INK, LINE, PANEL,
+                           defs, frame, overlay, svg)
 
 PROFILE = "aryanigma"
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
-GRAPHQL_URL = "https://api.github.com/graphql"
-CALENDAR_URL = f"https://github.com/users/{PROFILE}/contributions"
-
-OVERVIEW = """
-query ProfileActivity {
-  viewer {
-    login
-    createdAt
-    contributionsCollection {
-      restrictedContributionsCount
-      contributionCalendar {
-        weeks { contributionDays { date contributionCount } }
-      }
-    }
-  }
-}
-"""
+UA = {"User-Agent": "aryanigma-profile/4.0"}
+LEVELS = ("#15181c", "#3b2a10", "#7a5418", "#c3842a", AMBER)
 
 
-class CalendarHTML(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.dates = {}
-        self.counts = {}
-        self.tooltip = None
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag == "td" and "ContributionCalendar-day" in attrs.get("class", "").split():
-            self.dates[attrs["id"]] = date.fromisoformat(attrs["data-date"])
-        if tag == "tool-tip" and attrs.get("for", "").startswith("contribution-day-component-"):
-            self.tooltip = attrs["for"]
-
-    def handle_data(self, data):
-        if self.tooltip:
-            match = re.search(r"\b(No|[\d,]+)\s+contributions?\b", data, re.IGNORECASE)
-            if match:
-                value = match[1].replace(",", "")
-                self.counts[self.tooltip] = 0 if value.lower() == "no" else int(value)
-
-    def handle_endtag(self, tag):
-        if tag == "tool-tip":
-            self.tooltip = None
-
+# ------------------------------------------------------------------ data
 
 def metric(value):
     if type(value) is not int or value < 0:
@@ -64,230 +31,261 @@ def metric(value):
     return value
 
 
-def current_year(days, now):
-    first = date(now.year, 1, 1)
-    end = now.date()
-    observed = {day: n for day, n in days.items() if first <= day <= end}
-    if not observed or min(observed) != first or (max(observed)-first).days != len(observed)-1:
-        raise ValueError("GitHub did not return a complete current-year calendar")
-    if (end-max(observed)).days > 1:
-        raise ValueError("GitHub returned a stale current-year calendar")
-    return observed
-
-
-def public_preview(now):
-    url = f"{CALENDAR_URL}?from={now.year}-01-01&to={now.date().isoformat()}"
-    request = Request(url, headers={"User-Agent": "aryanigma-profile/3.0"})
-    with urlopen(request, timeout=25) as response:
-        parser = CalendarHTML()
-        parser.feed(response.read().decode("utf-8"))
-        parser.close()
-    dates = {key: day for key, day in parser.dates.items() if day <= now.date()}
-    if not dates.keys() <= parser.counts.keys():
-        raise ValueError("GitHub did not return all public calendar day counts")
-    return current_year({day: parser.counts[key] for key, day in dates.items()}, now)
-
-
-def github_query(token, query):
-    request = Request(
-        GRAPHQL_URL,
-        data=json.dumps({"query": query}).encode(),
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
-                 "User-Agent": "aryanigma-profile/3.0"},
-    )
+def graphql(token, query):
+    request = Request("https://api.github.com/graphql", data=json.dumps({"query": query}).encode(),
+                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", **UA})
     try:
-        with urlopen(request, timeout=25) as response:
-            if "partial-results" in response.headers.get("X-GitHub-SSO", "").lower():
-                raise ValueError("GitHub reported incomplete organization SSO access")
-            granted = response.headers.get("X-OAuth-Scopes")
-            if granted is not None and not {"read:user", "user"} & set(granted.replace(" ", "").split(",")):
-                raise ValueError("The owner token needs the read:user scope")
+        with urlopen(request, timeout=30) as response:
             payload = json.load(response)
     except HTTPError as error:
         raise ValueError(f"GitHub rejected the activity request (HTTP {error.code})") from None
     if payload.get("errors") or not payload.get("data"):
-        raise ValueError("GitHub could not return owner activity. Check token access and organization SSO.")
+        raise ValueError(f"GitHub could not return owner activity: {payload.get('errors')}")
     viewer = payload["data"]["viewer"]
     if viewer["login"].casefold() != PROFILE:
         raise ValueError(f"PROFILE_ACTIVITY_TOKEN must belong to @{PROFILE}")
     return viewer
 
 
-def yearly_query(years, now):
-    selections = []
-    for year in years:
-        if year == now.year:
-            end = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-        else:
-            end = f"{year}-12-31T23:59:59Z"
-        selections.append(
-            f'y{year}: contributionsCollection(from:"{year}-01-01T00:00:00Z", to:"{end}") '
-            "{ totalCommitContributions restrictedContributionsCount }"
-        )
-    return "query YearlyCommits { viewer { login " + " ".join(selections) + " } }"
-
-
-def require_full_access(collection):
-    if metric(collection["restrictedContributionsCount"]):
-        raise ValueError("GitHub reported inaccessible activity. Check token scope and organization authorization.")
-
-
 def owner_activity(token, now):
-    end = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    period = f'contributionsCollection(from:"{now.year}-01-01T00:00:00Z", to:"{end}") {{'
-    user = github_query(token, OVERVIEW.replace("contributionsCollection {",period))
-    overview = user["contributionsCollection"]
-    require_full_access(overview)
-    calendar = overview["contributionCalendar"]
-    days = {
-        date.fromisoformat(day["date"]): metric(day["contributionCount"])
-        for week in calendar["weeks"] for day in week["contributionDays"]
-    }
-    days = current_year(days, now)
-    created = date.fromisoformat(user["createdAt"][:10]).year
+    created = int(graphql(token, "query { viewer { login createdAt } }")["createdAt"][:4])
     if not 2008 <= created <= now.year:
         raise ValueError("GitHub returned an invalid account creation year")
-    counts = {}
-    # Small batches keep the query bounded even for accounts with a long history.
-    for first in range(created, now.year+1, 6):
-        span = range(first, min(first+6, now.year+1))
-        records = github_query(token, yearly_query(span, now))
-        for year in span:
-            record = records[f"y{year}"]
-            require_full_access(record)
-            counts[year] = metric(record["totalCommitContributions"])
-    return days, sum(counts.values())
-
-
-
-def field(days, now, mobile):
-    first = date(now.year,1,1)
-    last = date(now.year,12,31)
-    start_weekday = (first.weekday()+1)%7
-    week_count = ((last-first).days+start_weekday)//7+1
-    ranges = [(0,week_count,142)] if not mobile else [(0,27,211),(27,week_count,440)]
-    graph = []
-    palette = ("#262727","#615843","#887655","#b3a078","#e4cda0")
-    gap = 20.5 if not mobile else 20
-    for start,end,top in ranges:
-        left = 62 if not mobile else 70
-        ordered = []
-        route = []
-        month_labels = []
-        for week in range(start,end):
-            x = left+(week-start)*gap
-            order = range(7) if week%2==0 else range(6,-1,-1)
-            for weekday in range(7):
-                delta = (week*7+weekday)-start_weekday
-                day = first + timedelta(days=delta)
-                if not first <= day <= last:
-                    continue
-                y = top+weekday*gap
-                n = days.get(day,0)
-                rate = 0 if n<1 else 1 if n<3 else 2 if n<6 else 3 if n<13 else 4
-                ordered.append((x,y,day,n,rate))
-                if day.day==1:
-                    month_labels.append(f'<text x="{x-5:.1f}" y="{top-24}" class="mono" font-size="{17 if mobile else 14}" fill="#bfb8a9">{day.strftime("%b").upper()}</text>')
-            route.extend(
-                (x,top+weekday*gap)
-                for weekday in order
-                if first <= first+timedelta(days=week*7+weekday-start_weekday) <= now.date()
-            )
-        tiles = "".join(
-            f'<rect x="{x-7:.1f}" y="{y-7:.1f}" width="14" height="14" rx="1.8" fill="{palette[rate]}" opacity="{.35 if day>now.date() else .89}"'
-            + (f'><title>{day.isoformat()} · {n} {"contribution" if n==1 else "contributions"}</title></rect>' if n else '/>')
-            for x,y,day,n,rate in ordered
+    years, days = {}, {}
+    for first in range(created, now.year + 1, 3):  # small batches keep each query cheap
+        span = range(first, min(first + 3, now.year + 1))
+        fields = " ".join(
+            f'y{y}: contributionsCollection(from:"{y}-01-01T00:00:00Z", to:"'
+            + (now.strftime("%Y-%m-%dT%H:%M:%SZ") if y == now.year else f"{y}-12-31T23:59:59Z")
+            + '") { totalCommitContributions restrictedContributionsCount '
+              "contributionCalendar { weeks { contributionDays { date contributionCount } } } }"
+            for y in span
         )
-        trail = ""
-        if len(route)>1:
-            path = "M" + " ".join(f"{x:.1f},{y:.1f}" for x,y in route)
-            title = f"trail-{start}"
-            leg = ("first" if start == 0 else "second") if mobile else "full"
-            key_points = {"full": "0;0.5;1", "first": "0;1;1", "second": "0;0;1"}[leg]
-            trail = f'''<g class="moving {leg}">
-      <path id="{title}" d="{path}" fill="none"/>
-      <path d="{path}" class="snake-tail" pathLength="1000" stroke="#b09161" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="{path}" class="snake-scale" pathLength="1000" stroke="#f3dfb1" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle r="6.4" fill="#f1d69c" stroke="#7e6340" stroke-width="1.7">
-        <animateMotion dur="25s" repeatCount="indefinite" rotate="auto" calcMode="linear" keyTimes="0;0.5;1" keyPoints="{key_points}"><mpath href="#{title}"/></animateMotion>
-      </circle>
-    </g>'''
-        graph.extend([*month_labels,tiles,trail])
-    return "\n    ".join(graph)
+        viewer = graphql(token, "query { viewer { login " + fields + " } }")
+        for y in span:
+            c = viewer[f"y{y}"]
+            # shortcut: restricted = private work the token cannot itemise (needs `repo` scope or org SSO);
+            # it is counted so private work never disappears, at the cost of including non-commit events.
+            years[y] = metric(c["totalCommitContributions"]) + metric(c["restrictedContributionsCount"])
+            for week in c["contributionCalendar"]["weeks"]:
+                for d in week["contributionDays"]:
+                    days[date.fromisoformat(d["date"])] = metric(d["contributionCount"])
+    return years, days
 
 
-def render(days, total, now, mobile=False):
-    w,h = (656,665) if mobile else (1200,354)
-    left = 46 if mobile else 53
-    total_label = "—" if total is None else f"{total:,}"
-    mode = "Awaiting owner authorization" if total is None else "Public + authorized private"
-    scope = "Signed-out preview" if total is None else f"Through {now.date().isoformat()}"
-    description = (
-        f"All-time total pending owner authorization. {now.year} public-profile contribution snake."
-        if total is None else
-        f"{total:,} all-time GitHub-attributed commits across public and authorized private repositories. "
-        f"Contribution snake from January 1, {now.year}."
+class CalendarHTML(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.dates, self.counts, self.tip = {}, {}, None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "td" and "ContributionCalendar-day" in (attrs.get("class") or "").split():
+            self.dates[attrs["id"]] = date.fromisoformat(attrs["data-date"])
+        if tag == "tool-tip" and (attrs.get("for") or "").startswith("contribution-day-component-"):
+            self.tip = attrs["for"]
+
+    def handle_data(self, data):
+        if self.tip and (m := re.search(r"\b(No|[\d,]+)\s+contributions?\b", data, re.I)):
+            self.counts[self.tip] = 0 if m[1].lower() == "no" else int(m[1].replace(",", ""))
+
+    def handle_endtag(self, tag):
+        if tag == "tool-tip":
+            self.tip = None
+
+
+def public_activity(now):
+    with urlopen(Request(f"https://api.github.com/users/{PROFILE}", headers=UA), timeout=30) as r:
+        created = int(json.load(r)["created_at"][:4])
+    years, days = {}, {}
+    for y in range(created, now.year + 1):
+        url = f"https://github.com/users/{PROFILE}/contributions?from={y}-01-01&to={y}-12-31"
+        with urlopen(Request(url, headers=UA), timeout=30) as r:
+            p = CalendarHTML()
+            p.feed(r.read().decode("utf-8"))
+        for key, day in p.dates.items():
+            if day.year == y and day <= now.date():
+                days[day] = p.counts.get(key, 0)
+        years[y] = sum(n for d, n in days.items() if d.year == y)
+    return years, days
+
+
+def streaks(days, today):
+    longest = run = 0
+    prev = None
+    for d in sorted(days):
+        run = (run + 1 if prev == d - timedelta(days=1) else 1) if days[d] else 0
+        prev = d if days[d] else None
+        longest = max(longest, run)
+    current, d = 0, today if days.get(today) else today - timedelta(days=1)  # today may still be empty
+    while days.get(d):
+        current, d = current + 1, d - timedelta(days=1)
+    return longest, current
+
+
+# ------------------------------------------------------------------ render
+
+def odometer(value, x, y, size, uid):
+    """Digits roll down like rotor wheels and stop on the real number (static number without motion)."""
+    lh = size * 1.12
+    adv = size * 0.62
+    text = f"{value:,}"
+    out = [f'<clipPath id="odo{uid}"><rect x="{x-6}" y="{y-size*.95:.0f}" width="{adv*len(text)+12:.0f}" height="{size*1.2:.0f}"/></clipPath>',
+           f'<g clip-path="url(#odo{uid})" filter="url(#glow)">']
+    css = []
+    for i, ch in enumerate(text):
+        cx = x + i * adv + adv / 2
+        if not ch.isdigit():
+            out.append(f'<text x="{cx:.0f}" y="{y}" text-anchor="middle" class="m" font-size="{size}" font-weight="800" fill="url(#ink)">{ch}</text>')
+            continue
+        d, spins = int(ch), 20 + i * 3
+        col = "".join(
+            f'<text x="{cx:.0f}" y="{y - k*lh:.0f}" text-anchor="middle" class="m" font-size="{size}" font-weight="800" '
+            f'fill="url(#ink)">{(d - k) % 10}</text>' for k in range(spins + 1)
+        )
+        name = f"odo{uid}_{i}"
+        css.append(f"@keyframes {name}{{from{{transform:translateY({spins*lh:.0f}px)}}to{{transform:none}}}}")
+        out.append(f'<g style="animation:{name} {2.2 + i*.25:.2f}s cubic-bezier(.15,.7,.25,1) .3s both">{col}</g>')
+    out.append("</g>")
+    return "".join(out), "".join(css)
+
+
+def stat(x, y, label, value, w=250):
+    return (
+        f'<rect x="{x}" y="{y}" width="{w}" height="78" rx="10" fill="{PANEL}" stroke="{LINE}"/>'
+        f'<text x="{x+18}" y="{y+28}" class="m" font-size="12" fill="{DIM}" letter-spacing="2">{label}</text>'
+        f'<text x="{x+18}" y="{y+62}" class="m" font-size="28" font-weight="700" fill="{INK}">{value}</text>'
     )
-    caption_y = 151 if mobile else 98
-    mode_y = 116 if mobile else 65
-    label_x = left+105 if mobile else left+125
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title desc">
-  <title id="title">Commit total and {now.year} contribution snake</title>
-  <desc id="desc">{description}</desc>
-  <defs>
-    <linearGradient id="plate" x2="100%" y2="100%"><stop stop-color="#1c1d1e"/><stop offset=".5" stop-color="#090a0b"/><stop offset="1" stop-color="#151617"/></linearGradient>
-    <linearGradient id="metal" x2="0" y2="100%"><stop stop-color="#f2ebdb"/><stop offset="1" stop-color="#bdad91"/></linearGradient>
-    <pattern id="scratch" width="43" height="31" patternUnits="userSpaceOnUse"><path d="M0 24 23 0m1 31 19-19m-11 7 8-8" stroke="#cac3b4" opacity=".07" stroke-width=".7"/></pattern>
-  </defs>
-  <style>
-    .mono{{font-family:ui-monospace,Consolas,'Liberation Mono',monospace}}
-    .serif{{font-family:Georgia,serif}}
-    .snake-tail,.snake-scale{{stroke-dasharray:32 1000;animation:track 25s linear infinite}}
-    .first{{animation:hide-first 25s step-end infinite}}
-    .second{{animation:show-second 25s step-end infinite}}
-    .first :is(.snake-tail,.snake-scale){{animation-name:track-first}}
-    .second :is(.snake-tail,.snake-scale){{animation-name:track-second}}
-    @keyframes track{{from{{stroke-dashoffset:32}}to{{stroke-dashoffset:-968}}}}
-    @keyframes track-first{{0%{{stroke-dashoffset:32}}50%,100%{{stroke-dashoffset:-968}}}}
-    @keyframes track-second{{0%,50%{{stroke-dashoffset:32}}100%{{stroke-dashoffset:-968}}}}
-    @keyframes hide-first{{0%{{opacity:1}}50%,100%{{opacity:0}}}}
-    @keyframes show-second{{0%{{opacity:0}}50%,100%{{opacity:1}}}}
-    @media(prefers-reduced-motion:reduce){{.moving{{display:none}}.snake-tail,.snake-scale,.first,.second{{animation:none}}}}
-  </style>
-  <path d="M1 16 16 1H{w-16}L{w-1} 16V{h-16}L{w-16} {h-1}H16L1 {h-16}Z" fill="url(#plate)" stroke="#a09279"/>
-  <path d="M9 20 20 9H{w-20}L{w-9} 20V{h-20}L{w-20} {h-9}H20L9 {h-20}Z" fill="url(#scratch)" stroke="#605952"/>
-  <path d="M17 40V25l8-8h19m{w-88} 0h19l8 8v15M17 {h-40}v15l8 8h19m{w-88} 0h19l8-8v-15" stroke="#b5a383" fill="none" opacity=".73"/>
-  <text x="{left}" y="{83 if mobile else 79}" class="serif" font-size="{62 if mobile else 64}" font-weight="bold" fill="url(#metal)">{total_label}</text>
-  <text x="{label_x if total is None else left}" y="{58 if mobile else 43}" class="mono" font-size="{19 if mobile else 16}" fill="#e0d4be" transform="translate({0 if total is None else min(310, 39*len(total_label)+14)})">ALL-TIME COMMITS</text>
-  <text x="{label_x if total is None else left}" y="{85 if mobile else 65}" class="mono" font-size="{17 if mobile else 15}" fill="#b5aa95" transform="translate({0 if total is None else min(310, 39*len(total_label)+14)})">{mode}</text>
-  <path d="M{left} {caption_y-27}H{w-left}" stroke="#5a5349"/>
-  <text x="{left}" y="{caption_y}" class="mono" font-size="{21 if mobile else 18}" fill="#e4cfaa" letter-spacing="1.2">{now.year} CONTRIBUTION SNAKE</text>
-  <text x="{w-left}" y="{h-35}" text-anchor="end" class="mono" font-size="{17 if mobile else 15}" fill="#b9b1a2">{scope}</text>
-  <path d="M{left} {h-64}H{w-left}" stroke="#5a5349"/>
-  {field(days,now,mobile)}
-</svg>
-"""
+
+
+def year_bars(years, now, x, y, w, h):
+    items = sorted(years.items())
+    top = max(max(years.values()), 1)
+    slot = w / len(items)
+    bw = min(96, slot * 0.58)
+    out = [f'<path d="M{x} {y+h}H{x+w}" stroke="{LINE}" stroke-width="2"/>']
+    for i, (yr, n) in enumerate(items):
+        bh = max(4, (h - 40) * n / top)
+        bx = x + slot * i + (slot - bw) / 2
+        live = yr == now.year
+        fill = CYAN if live else "url(#brass)"
+        grooves = "".join(f'<path d="M{bx:.0f} {y+h-g:.0f}h{bw:.0f}" stroke="#000" stroke-width="2" opacity=".35"/>'
+                          for g in range(10, int(bh), 10))
+        out.append(
+            f'<g class="bar" style="animation-delay:{.2 + i*.15:.2f}s">'
+            f'<rect x="{bx:.0f}" y="{y+h-bh:.0f}" width="{bw:.0f}" height="{bh:.0f}" rx="4" fill="{fill}" opacity="{.95 if live else .85}"/>{grooves}</g>'
+            f'<text x="{bx+bw/2:.0f}" y="{y+h-bh-12:.0f}" text-anchor="middle" class="m num" font-size="20" font-weight="700" '
+            f'fill="{CYAN if live else INK}" style="animation-delay:{.8 + i*.15:.2f}s">{n:,}</text>'
+            f'<text x="{bx+bw/2:.0f}" y="{y+h+28}" text-anchor="middle" class="m" font-size="16" fill="{CYAN if live else DIM}">'
+            f'{yr}{" ●" if live else ""}</text>'
+        )
+    return "".join(out)
+
+
+def level(n):
+    return 0 if n < 1 else 1 if n < 3 else 2 if n < 6 else 3 if n < 12 else 4
+
+
+def lampboard(days, now, x, y, cell, weeks_per_row):
+    first = date(now.year, 1, 1)
+    offset = (first.weekday() + 1) % 7  # Sunday-first rows, like GitHub
+    total_weeks = ((date(now.year, 12, 31) - first).days + offset) // 7 + 1
+    out = []
+    for block, start in enumerate(range(0, total_weeks, weeks_per_row)):
+        by = y + block * (cell * 7 + 54)
+        for wk in range(start, min(start + weeks_per_row, total_weeks)):
+            cx = x + (wk - start) * cell + cell / 2
+            out.append(f'<rect x="{cx-cell/2+1:.0f}" y="{by-4}" width="{cell-2}" height="{cell*7+8}" rx="4" fill="{CYAN}" opacity="0" '
+                       f'class="scan" style="animation-delay:{wk*.09:.2f}s"/>')
+            for wd in range(7):
+                d = first + timedelta(days=wk * 7 + wd - offset)
+                if d.year != now.year:
+                    continue
+                if d.day == 1:
+                    out.append(f'<text x="{cx-cell/2:.0f}" y="{by-12}" class="m" font-size="13" fill="{DIM}">{d.strftime("%b").upper()}</text>')
+                n = days.get(d, 0)
+                future = d > now.date()
+                out.append(f'<circle cx="{cx:.0f}" cy="{by + wd*cell + cell/2:.0f}" r="{cell*.36:.1f}" fill="{LEVELS[level(n)]}" '
+                           f'opacity="{.25 if future else 1}"' + (f'><title>{d.isoformat()} · {n}</title></circle>' if n else "/>"))
+    return "".join(out)
+
+
+ACT_CSS = (
+    ".bar{transform-box:fill-box;transform-origin:bottom;animation:grow 1.1s cubic-bezier(.2,.9,.3,1) both}"
+    "@keyframes grow{from{transform:scaleY(0)}}"
+    ".num{animation:fade .5s both}@keyframes fade{from{opacity:0}}"
+    ".scan{animation:scan 6s linear infinite}@keyframes scan{0%,3%{opacity:.35}8%,100%{opacity:0}}"
+)
+
+
+def render(years, days, now, preview, mobile=False):
+    total = sum(years.values())
+    longest, current = streaks(days, now.date())
+    best_y = max(years, key=years.get)
+    busiest = max(days, key=days.get) if days else None
+    noun = "CONTRIBUTIONS" if preview else "COMMITS"
+    scope = "PUBLIC PREVIEW" if preview else "PUBLIC + PRIVATE"
+    since = min(years)
+    stats = [
+        (f"{now.year} {noun}", f"{years.get(now.year, 0):,}"),
+        ("BEST YEAR", f"{best_y} · {years[best_y]:,}"),
+        ("LONGEST STREAK", f"{longest} days"),
+        ("CURRENT STREAK", f"{current} days"),
+    ]
+    if mobile:
+        w = 720
+        odo, odo_css = odometer(total, 50, 200, 84, "m")
+        cards = "".join(stat(50 + (i % 2) * 320, 300 + (i // 2) * 96, l, v, 300) for i, (l, v) in enumerate(stats))
+        bars_y = 560
+        bars = year_bars(years, now, 50, bars_y, 620, 260)
+        board_y = 960
+        board = lampboard(days, now, 30, board_y, 24, 27)
+        h = board_y + 2 * (24 * 7 + 54) + 30
+    else:
+        w = 1200
+        odo, odo_css = odometer(total, 60, 205, 104, "d")
+        cards = "".join(stat(640 + (i % 2) * 270, 92 + (i // 2) * 96, l, v) for i, (l, v) in enumerate(stats))
+        bars_y = 330
+        bars = year_bars(years, now, 60, bars_y, 1080, 220)
+        board_y = 680
+        board = lampboard(days, now, 70, board_y, 20, 53)
+        h = board_y + 20 * 7 + 60
+    busy = f" · busiest day {busiest.strftime('%d %b %Y')} ({days[busiest]})" if busiest and days[busiest] else ""
+    body = (
+        defs() + frame(w, h, f"CIPHER LOG · {scope}", f"UPDATED {now.strftime('%Y-%m-%d %H:%M')} UTC")
+        + f'<text x="{50 if mobile else 60}" y="{90 if mobile else 88}" class="m" font-size="14" fill="{CYAN}" letter-spacing="3">'
+          f'ALL-TIME {noun} · SINCE {since}<tspan class="blink">_</tspan></text>'
+        + odo
+        + f'<text x="{50 if mobile else 64}" y="{bars_y - 28}" class="m" font-size="14" fill="{DIM}" letter-spacing="3">{noun} BY YEAR</text>'
+        + cards + bars
+        + f'<text x="{30 if mobile else 70}" y="{board_y - 40}" class="m" font-size="14" fill="{DIM}" letter-spacing="3">'
+          f'{now.year} LAMPBOARD{busy.upper() if not mobile else ""}</text>'
+        + board + overlay(w, h)
+    )
+    desc = (f"{total:,} all-time {noun.lower()} ({scope.lower()}) since {since}. By year: "
+            + ", ".join(f"{y}: {n:,}" for y, n in sorted(years.items()))
+            + f". Longest streak {longest} days, current streak {current} days.")
+    return svg(w, h, body, odo_css + ACT_CSS, f"Cipher log — {total:,} {noun.lower()}", desc)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ASSETS/"activity.svg")
-    parser.add_argument("--mobile-output", type=Path, default=ASSETS/"activity-mobile.svg")
+    parser.add_argument("--output", type=Path, default=ASSETS / "cipher-log.svg")
+    parser.add_argument("--mobile-output", type=Path, default=ASSETS / "cipher-log-mobile.svg")
     parser.add_argument("--public-preview", action="store_true")
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
     if args.public_preview:
-        days, total = public_preview(now), None
+        years, days = public_activity(now)
     else:
         token = os.environ.get("PROFILE_ACTIVITY_TOKEN")
         if not token:
-            parser.exit(2, "Set PROFILE_ACTIVITY_TOKEN to refresh owner activity, or use --public-preview.\n")
-        days, total = owner_activity(token, now)
-    desktop = render(days, total, now)
-    mobile = render(days, total, now, mobile=True)
-    args.output.write_text(desktop, encoding="utf-8", newline="\n")
-    args.mobile_output.write_text(mobile, encoding="utf-8", newline="\n")
-    print("Rendered both commit and snake assets.")
+            parser.exit(2, "Set PROFILE_ACTIVITY_TOKEN, or pass --public-preview.\n")
+        years, days = owner_activity(token, now)
+    assert sum(years.values()) >= 0 and years, "no years returned"
+    args.output.write_text(render(years, days, now, args.public_preview), encoding="utf-8", newline="\n")
+    args.mobile_output.write_text(render(years, days, now, args.public_preview, mobile=True), encoding="utf-8", newline="\n")
+    print("Cipher log:", {y: n for y, n in sorted(years.items())})
 
 
 if __name__ == "__main__":

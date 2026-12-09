@@ -49,8 +49,8 @@ jobs:
             flags+=(--public-preview)
           fi
           python3 scripts/generate_activity.py "${flags[@]}" \
-            --output "$RUNNER_TEMP/activity.svg" \
-            --mobile-output "$RUNNER_TEMP/activity-mobile.svg"
+            --output "$RUNNER_TEMP/cipher-log.svg" \
+            --mobile-output "$RUNNER_TEMP/cipher-log-mobile.svg"
           echo 'ready=true' >> "$GITHUB_OUTPUT"
       - name: Publish images as GitHub Actions
         if: steps.render.outputs.ready == 'true'
@@ -64,12 +64,12 @@ jobs:
           else
             git switch --orphan profile-data
           fi
-          cp "$RUNNER_TEMP/activity.svg" "$RUNNER_TEMP/activity-mobile.svg" .
-          git add activity.svg activity-mobile.svg
+          cp "$RUNNER_TEMP/cipher-log.svg" "$RUNNER_TEMP/cipher-log-mobile.svg" .
+          git add cipher-log.svg cipher-log-mobile.svg
           if git diff --cached --quiet; then
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -m 'Refresh profile activity images'
+              commit -m 'Refresh cipher log'
           git push origin HEAD:refs/heads/profile-data

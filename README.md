@@ -1,47 +1,40 @@
 <picture>
-  <source media="(max-width: 600px)" srcset="./assets/hero-mobile.svg" />
-  <img src="./assets/hero.svg" alt="Aryanigma. A lantern-bearing surveyor patrols a ruined astronomical gate." width="100%" />
+  <source media="(max-width: 700px)" srcset="./assets/hero-mobile.svg" />
+  <img src="./assets/hero.svg" width="100%" alt="Aryan Ali Khan, @aryanigma. Systems engineer working on applied AI, simulation and automation at Trinity Byte, Rawalpindi. The name decrypts from cipher text while a cipher machine's lampboard spells ARYANIGMA onto a paper tape." />
 </picture>
 
-<h1 align="center">Aryan Ali Khan</h1>
-
 <p align="center">
-  Systems engineering, applied AI, and software for simulation and automation.<br />
-  <strong>Trinity Byte</strong> · Rawalpindi, Pakistan
+  <a href="https://aryanaliminhas.com"><b>aryanaliminhas.com</b></a> &nbsp;·&nbsp;
+  <a href="mailto:aryanaliminhas.dev@gmail.com">email</a> &nbsp;·&nbsp;
+  <a href="https://github.com/aryanigma?tab=repositories">repositories</a>
 </p>
 
-<p align="center">
-  <a href="#selected-work">Selected work</a> ·
-  <a href="#github-activity">GitHub activity</a> ·
-  <a href="https://aryanaliminhas.com">Portfolio</a> ·
-  <a href="mailto:aryanaliminhas.dev@gmail.com">Email</a>
-</p>
-
-## GitHub activity
+<img src="./assets/divider-log.svg" width="100%" alt="01 · Cipher log" />
 
 <picture>
-  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/activity-mobile.svg" />
-  <img src="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/activity.svg" alt="All-time commits across public and authorized private repositories, with a current-calendar-year contribution snake." width="100%" />
+  <source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/cipher-log-mobile.svg" />
+  <img src="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/cipher-log.svg" width="100%" alt="Cipher log: all-time commits across public and private repositories, commits by year, streaks, and this year's contribution lampboard. Refreshed automatically." />
 </picture>
 
-[View activity on GitHub](https://github.com/aryanigma?tab=overview)
+<img src="./assets/divider-files.svg" width="100%" alt="02 · Decrypted files" />
 
-## Selected work
+<a href="https://aryanaliminhas.com/projects/chronorift"><img src="./assets/file-chronorift.svg" width="100%" alt="ChronoRift — three processes pass a semaphore token through shared memory while a watchdog checks for deadlock." /></a>
 
-<a href="https://github.com/aryanigma/ignis-core">
-  <img src="./assets/igniscore.svg" alt="IgnisCore — wildfire simulation and resource allocation" width="100%" />
-</a>
+**ChronoRift** — a turn-based RPG in C++ built around Linux concurrency. Three processes share state through POSIX shared memory and semaphores, with scheduling, signal handling and deadlock detection. [Read the file →](https://aryanaliminhas.com/projects/chronorift)
 
-Models wildfire spread across terrain and prioritizes limited response resources. **Python · Dijkstra · Quadtree**
+<a href="https://aryanaliminhas.com/projects/aval-systems"><img src="./assets/file-aval.svg" width="100%" alt="AVAL Systems — ledger rows match bank rows exactly or semantically; the unmatched row is held for human review." /></a>
 
-<a href="https://github.com/aryanigma/Aegis-NU">
-  <img src="./assets/aegis.svg" alt="Aegis-NU — student portal extension" width="100%" />
-</a>
+**AVAL Systems** — a hybrid financial reconciliation engine. Deterministic matching first, semantic matching with pgvector and local Ollama embeddings next, and a human review stage for whatever is left. [Read the file →](https://aryanaliminhas.com/projects/aval-systems)
 
-Adds schedule planning, grade projections, and attendance tools to the FAST-NUCES student portal. **React · Vite**
+<a href="https://aryanaliminhas.com/projects/citymind"><img src="./assets/file-citymind.svg" width="100%" alt="CityMind — an agent crosses a city grid; a blocked street triggers a D* Lite replan." /></a>
 
-<a href="https://github.com/aryanigma/maps-lead-scraper">
-  <img src="./assets/maps.svg" alt="Maps Lead Scraper — business discovery and website auditing" width="100%" />
-</a>
+**CityMind** — urban planning and routing simulation in Python. Hand-implemented D* Lite and friends, a Flask + Socket.IO backend, and a live PixiJS city. [Read the file →](https://aryanaliminhas.com/projects/citymind)
 
-Finds businesses through Google Places, audits their websites, and exports reports. **FastAPI · Supabase**
+<img src="./assets/divider-stack.svg" width="100%" alt="03 · Plugboard" />
+
+<picture>
+  <source media="(max-width: 700px)" srcset="./assets/plugboard-mobile.svg" />
+  <img src="./assets/plugboard.svg" width="100%" alt="Stack plugboard: C++, POSIX, Java, PostgreSQL, pgvector, Ollama, Python, Flask, Socket.IO, PixiJS, React, Vite, FastAPI, Supabase — wired together by project." />
+</picture>
+
+<img src="./assets/tape.svg" width="100%" alt="End of transmission. Aryanigma signing off." />
