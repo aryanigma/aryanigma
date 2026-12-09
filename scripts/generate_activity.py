@@ -71,6 +71,7 @@ def is_mine(commit, repo, claims):
 
 
 def commit_dates(token, claims=frozenset()):
+    """Your commits as (local date, the repo's main language) pairs, one per unique SHA."""
     with urlopen(Request(f"{API}/user", headers={"Authorization": f"Bearer {token}", "User-Agent": "aryanigma-profile/5.0"}), timeout=60) as r:
         if json.load(r)["login"].casefold() != PROFILE:
             raise SystemExit(f"PROFILE_ACTIVITY_TOKEN must belong to @{PROFILE}")
@@ -85,12 +86,12 @@ def commit_dates(token, claims=frozenset()):
                     continue
                 for c in pages(token, f"{repo['url']}/commits?per_page=100&sha={quote(branch['name'], safe='')}"):
                     if is_mine(c, repo["full_name"], claims):
-                        seen[c["sha"]] = c["commit"]["author"]["date"]
+                        seen[c["sha"]] = (c["commit"]["author"]["date"], repo["language"] or "Other")
         except HTTPError as e:  # e.g. an org that needs SSO authorisation for this token
             skipped += 1
             print(f"skipped a repository (HTTP {e.code})", file=sys.stderr)
     print(f"{len(repos)} repositories, {skipped} skipped, {len(seen)} unique commits", file=sys.stderr)
-    return [datetime.fromisoformat(d.replace("Z", "+00:00")).astimezone(LOCAL_TZ).date() for d in seen.values()]
+    return [(datetime.fromisoformat(d.replace("Z", "+00:00")).astimezone(LOCAL_TZ).date(), lang) for d, lang in seen.values()]
 
 
 def streaks(days, today):
@@ -250,14 +251,16 @@ def main():
     if not token:
         parser.exit(2, "Set PROFILE_ACTIVITY_TOKEN (classic token with repo + read:org).\n")
     now = datetime.now(LOCAL_TZ)
-    dates = commit_dates(token, parse_claims(os.environ.get("PROFILE_CLAIMS")))
+    found = commit_dates(token, parse_claims(os.environ.get("PROFILE_CLAIMS")))
+    dates = [d for d, _ in found]
     (args.out_dir / "hoard.svg").write_text(render(dates, now), encoding="utf-8", newline="\n")
     (args.out_dir / "hoard-archive.svg").write_text(render(dates, now, archive=True), encoding="utf-8", newline="\n")
     days, today = Counter(dates), now.date()
     longest, current = streaks(days, today)
     stats = {"years": dict(sorted(Counter(d.year for d in dates).items())), "longest": longest, "current": current,
              "month": sum(n for d, n in days.items() if (d.year, d.month) == (today.year, today.month)),
-             "week": sum(n for d, n in days.items() if 0 <= (today - d).days < 7)}
+             "week": sum(n for d, n in days.items() if 0 <= (today - d).days < 7),
+             "languages": dict(Counter(lang for _, lang in found).most_common())}  # only language names, never repo names
     (args.out_dir / "stats.json").write_text(json.dumps(stats), encoding="utf-8")
     print("Hoard:", dict(sorted(Counter(d.year for d in dates).items())))
 

@@ -455,6 +455,83 @@ def duel():
 
 # ------------------------------------------------------------------ the great hall (footer)
 
+FLIGHT = [(0, 150, 330, 2.4), (18, 560, 292, 2.4), (35, 950, 314, 2.4),
+          (42, 1020, 262, 1.9), (50, 900, 196, 1.3), (66, 600, 154, 1.15), (82, 300, 172, 1.2),
+          (92, 175, 290, 2.1), (100, 150, 330, 2.4)]
+
+
+def flight_at(t):
+    """Aryan's (x, y, scale) at t% of the loop, interpolated the way CSS does between FLIGHT keyframes."""
+    t %= 100
+    for (t0, *a), (t1, *b) in zip(FLIGHT, FLIGHT[1:]):
+        if t0 <= t <= t1:
+            k = (t - t0) / (t1 - t0)
+            return tuple(p + (q - p) * k for p, q in zip(a, b))
+
+
+def house_banners(w):
+    """Four house banners, one per top language, each as long as that language's share of the commits."""
+    langs = STATS.get("languages", {})
+    total = sum(langs.values()) or 1
+    top = list(langs.items())[:4]
+    out = ""
+    for (name, n), x, col in zip(top, (92, 262, 938, 1108), ("#6b1f29", "#2f5a3c", "#2f3a5c", "#7a5a1f")):
+        share = n / total
+        bw, top_y, ln = 116, 70, 120 + share * 220
+        sway = f"animation:sway {3.2 + x % 7 / 10:.1f}s ease-in-out infinite alternate;transform-origin:{x}px {top_y}px"
+        label, _ = text(name.upper(), x, top_y + 30, 18 if len(name) <= 4 else 12, PALE, "middle", 1.6)
+        pctl, _ = text(f"{share:.0%}", x, top_y + ln - 42, 30, BRONZE_HI, "middle", 1)
+        out += (f'<g style="{sway}">'
+                f'<path d="M{x - bw / 2} {top_y}h{bw}v{ln}l{-bw / 2} -26l{-bw / 2} 26z" fill="{col}"/>'
+                f'<path d="M{x - bw / 2 + 6} {top_y}v{ln - 8}M{x + bw / 2 - 6} {top_y}v{ln - 8}" stroke="{BRONZE}" stroke-width="2" opacity=".7"/>'
+                f'<path d="M{x - bw / 2} {top_y}h{bw}v{ln}l{-bw / 2} -26l{-bw / 2} 26z" fill="url(#cloth)"/>'
+                + label + f'<rect x="{x - 26}" y="{top_y + 40}" width="52" height="2" fill="{BRONZE}"/>' + pctl
+                + f'</g><rect x="{x - bw / 2 - 10}" y="{top_y - 6}" width="{bw + 20}" height="8" fill="{BRONZE}"/>'
+                f'<rect x="{x - bw / 2 - 14}" y="{top_y - 8}" width="8" height="12" fill="{BRONZE_HI}"/><rect x="{x + bw / 2 + 6}" y="{top_y - 8}" width="8" height="12" fill="{BRONZE_HI}"/>')
+    return out
+
+
+def golden_chase(D=16, catch=27):
+    """A winged golden ball darts ahead of Aryan; he closes in, catches it at catch% in a burst of gold, lets it go."""
+    def ahead(t):  # how far ahead along his path the ball flies, in % of the loop
+        u = (t - catch) % 100
+        if u < 4:
+            return 0  # in his hand
+        return min(9, (u - 4) * .5) if u < 50 else 9 * (100 - u) / 50
+    keys = ""
+    for t in range(101):
+        lead = ahead(t)
+        x, y, s = flight_at(t + lead)
+        x2, _, _ = flight_at(t + lead + 1)
+        face = 1 if x2 >= x else -1
+        jit = min(1, lead / 3)
+        x += face * 34 * s + math.sin(t * 1.7) * 14 * jit
+        y += -6 * s + math.sin(t * 2.9 + 1) * 20 * jit
+        keys += f"{t}%{{transform:translate({x:.0f}px,{y:.0f}px) scale({s * .55:.2f})}}"
+    cx, cy, cs = flight_at(catch)
+    cx += 34 * cs
+    cy -= 6 * cs
+    a, b = catch - .3, catch + 6
+    css = (f"@keyframes ball{{{keys}}}"
+           "@keyframes wingL{to{transform:rotate(-60deg)}}@keyframes wingR{to{transform:rotate(60deg)}}"
+           f"@keyframes burst{{0%,{a}%{{opacity:0;transform:scale(.2)}}{catch}%{{opacity:1;transform:scale(.4)}}{b}%{{opacity:0;transform:scale(1.6)}}{b + .1}%,100%{{opacity:0}}}}"
+           f"@keyframes flare{{0%,{a}%{{opacity:0}}{catch + .5}%{{opacity:.22}}{catch + 8}%,100%{{opacity:0}}}}")
+    wing = lambda side: (f'<path d="M0 -1C{side * 6} -10 {side * 16} -9 {side * 18} -5C{side * 12} -4 {side * 6} -2 0 0z" fill="#f4efe2" '
+                         f'style="animation:wing{"L" if side < 0 else "R"} .09s linear infinite alternate"/>')
+    ball = (f'<g style="animation:ball {D}s linear infinite">'
+            f'<circle r="16" fill="url(#ballglow)"/>{wing(-1)}{wing(1)}'
+            f'<circle r="5" fill="#d9a520"/><circle r="5" fill="none" stroke="#7a5a1f" stroke-width="1"/>'
+            f'<circle cx="-1.6" cy="-1.6" r="1.8" fill="#fff6c8"/></g>')
+    rays = "".join(f'<rect x="-2" y="-58" width="4" height="22" fill="{BRONZE_HI}" transform="rotate({k * 30})"/>' for k in range(12))
+    burst = (f'<g transform="translate({cx:.0f} {cy:.0f})"><g style="animation:burst {D}s linear infinite">'
+             f'<circle r="70" fill="url(#ballglow)"/><circle r="40" fill="none" stroke="{BRONZE_HI}" stroke-width="3"/>{rays}</g></g>')
+    defs = ('<radialGradient id="ballglow"><stop stop-color="#ffe27a" stop-opacity=".7"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient>'
+            '<linearGradient id="cloth"><stop stop-color="#000" stop-opacity=".25"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/>'
+            '<stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>')
+    flare = f'<rect width="1200" height="470" fill="#ffd36a" style="animation:flare {D}s linear infinite;mix-blend-mode:screen" opacity="0"/>'
+    return ball + burst, flare, css, defs
+
+
 BROOM = Path(__file__).resolve().parent.parent / "art" / "broom"
 
 
@@ -482,10 +559,7 @@ def broom_flight(D=16):
         return f"@keyframes f-{name}{{0%{{transform:translateX({-segs[0][0][0] * cw}px)}}{ks}}}"
 
     # where he is (x, y, scale) through the loop
-    path = [(0, 150, 330, 2.4), (18, 560, 292, 2.4), (35, 950, 314, 2.4),
-            (42, 1020, 262, 1.9), (50, 900, 196, 1.3), (66, 600, 154, 1.15), (82, 300, 172, 1.2),
-            (92, 175, 290, 2.1), (100, 150, 330, 2.4)]
-    move = "".join(f"{pct(t)}{{transform:translate({x}px,{y}px) scale({s})}}" for t, x, y, s in path)
+    move = "".join(f"{pct(t)}{{transform:translate({x}px,{y}px) scale({s})}}" for t, x, y, s in FLIGHT)
     css = (f"@keyframes fly{{{move}}}"
            + shown("fr", [(0, 35), (92, 100.1)]) + shown("tr", [(35, 44)]) + shown("fl", [(50, 82)]) + shown("tl", [(44, 50), (82, 92)])
            + f"@keyframes fr{{to{{transform:translateX({-meta['fly-right'][0] * 8}px)}}}}"
@@ -540,11 +614,6 @@ def great_hall():
             side += (f'<circle cx="{tx:.0f}" cy="{ty:.0f}" r="{lerp(46, 18, t1):.0f}" fill="url(#torch)" style="animation:pulse {1.4 + k * .2:.1f}s ease-in-out infinite"/>'
                      f'<rect x="{tx - 2:.0f}" y="{ty:.0f}" width="4" height="{lerp(20, 8, t1):.0f}" fill="#4a321f"/>'
                      f'<rect x="{tx - 3:.0f}" y="{ty - lerp(10, 5, t1):.0f}" width="6" height="{lerp(10, 5, t1):.0f}" fill="#ffb42a" style="animation:flick .4s step-end infinite alternate"/>')
-            if k < 3:
-                bxx = lerp(0, bl, t1 + .05) if sgn < 0 else lerp(w, br, t1 + .05)
-                bw_ = lerp(34, 12, t1)
-                col = ("#6b1f29", "#2f5a3c", "#2f3a5c", "#5a3a22")[(k + (sgn > 0) * 2) % 4]
-                side += f'<path d="M{bxx - bw_ / 2:.0f} {lerp(64, bt + 4, t1):.0f}h{bw_:.0f}v{lerp(150, 50, t1):.0f}l{-bw_ / 2:.0f} {-lerp(14, 6, t1):.0f}l{-bw_ / 2:.0f} {lerp(14, 6, t1):.0f}z" fill="{col}"/>'
     tables = ""
     for xn in (150, 420, 780, 1050):  # near-end centre of each table
         xf = lerp(vx, xn, .3)
@@ -581,6 +650,7 @@ def great_hall():
     clouds = "".join(f'<ellipse cx="{rng.randrange(0, w)}" cy="{rng.randrange(10, 60)}" rx="{rng.randrange(80, 160)}" ry="{rng.randrange(8, 16)}" fill="#8a9ac0" opacity=".08" '
                      f'style="animation:cloud {rng.uniform(30, 50):.0f}s linear {-rng.uniform(0, 40):.0f}s infinite alternate"/>' for _ in range(7))
     flight, flight_css = broom_flight()
+    chase, flare, chase_css, chase_defs = golden_chase()
     motto, mw = text("Mischief managed.", vx, 50, 30, PALE, "middle", 1, "italic")
     defs = (f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#060812"/><stop offset="1" stop-color="#151a2e"/></linearGradient>'
             f'<linearGradient id="wallL"><stop stop-color="#16141d"/><stop offset="1" stop-color="#262234"/></linearGradient>'
@@ -589,13 +659,13 @@ def great_hall():
             f'<radialGradient id="candle"><stop stop-color="{LAMP}" stop-opacity=".5"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient>'
             f'<radialGradient id="torch"><stop stop-color="{EMBER}" stop-opacity=".45"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient>'
             f'<radialGradient id="warm" cy=".35"><stop stop-color="#ffcf7a" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>')
-    body = (f"<defs>{gradients()}{defs}</defs>" + shell + stars(rng, w, 4, 64, 60) + clouds + blocks + big_window + head_table + tiles + side
+    body = (f"<defs>{gradients()}{defs}{chase_defs}</defs>" + shell + stars(rng, w, 4, 64, 60) + clouds + blocks + big_window + head_table + tiles + side
             + tables + f'<rect width="{w}" height="{h}" fill="url(#warm)"/>' + "".join(candles)
-            + flight
+            + house_banners(w) + flight + chase + flare
             + motto + f'<rect x="{vx - mw / 2:.0f}" y="62" width="{mw:.0f}" height="1.5" fill="url(#bronze)"/>' + sparkle(vx, 63, 5, BRONZE_HI)
             + frame(w, h))
     css = ("@keyframes float{to{transform:translateY(-8px)}}@keyframes flick{50%{opacity:.55}}@keyframes tw{50%{opacity:.15}}"
-           "@keyframes pulse{50%{opacity:.6}}@keyframes cloud{to{transform:translateX(160px)}}" + flight_css)
+           "@keyframes pulse{50%{opacity:.6}}@keyframes cloud{to{transform:translateX(160px)}}@keyframes sway{to{transform:rotate(1.6deg)}}" + flight_css + chase_css)
     return svg(w, h, body, css, "The great hall", "Aryan flies laps of a great hall on his broom, under an enchanted night sky: floating candles in rows, "
                "moonlit pointed windows, torches, banners, and four long tables set with gold. Mischief managed.")
 

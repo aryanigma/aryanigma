@@ -47,6 +47,6 @@
 <a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=linkedin&logoColor=c9a24a" alt="LinkedIn: aryanigma" /></a>
 <a href="mailto:aryanaliminhas.dev@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email" /></a>
 
-<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan flies laps of a great hall on his broom, turning at each end: floating candles, moonlit windows, torches, banners and four long tables under an enchanted night sky. Mischief managed." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan chases a winged golden ball around a great hall on his broom and catches it in a burst of gold. Four house banners show his top languages by share of commits: JavaScript 57%, TypeScript 13%, HTML 8%, C++ 7%. Mischief managed." /></a>
 
 </div>
