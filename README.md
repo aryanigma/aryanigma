@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://aryanaliminhas.com"><img src="./assets/wiz/arrival.svg" width="100%" alt="Aryan Ali Khan: systems that keep running after dark. A figure with a glowing wand stands on the shore of a night lake as lantern boats cross toward a lit castle." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/arrival.svg" width="100%" alt="Aryan Ali Khan: systems that keep running after dark. Aryan in a long coat raises a glowing wand on the shore of a night lake as lantern boats cross toward a lit castle." /></a>
 
 <img src="./assets/wiz/letter.svg" width="100%" alt="An owl delivers a scroll that unrolls and writes itself: I study computer science at FAST since 2024 and build for clients at Trinity Byte since 2026. In 2026 I placed first in Pakistan in a national essay competition. Signed Aryan." />
 
@@ -30,15 +30,15 @@
 
 <img src="./assets/wiz/plate-wands.svg" width="100%" alt="III · The wand shop" />
 
-<img src="./assets/wiz/wand-shop.svg" width="100%" alt="Wand boxes on shelves, one per tool: C++, Python, Java, Linux, React, Vite, PixiJS, FastAPI, Flask, Socket.IO, PostgreSQL, pgvector, Supabase, Ollama." />
+<img src="./assets/wiz/wand-shop.svg" width="100%" alt="A dusty wand shop with walls of narrow boxes; the labelled ones are tools: C++, Python, Java, Linux, React, Vite, PixiJS, FastAPI, Flask, Socket.IO, PostgreSQL, pgvector, Supabase, Ollama." />
 
 <img src="./assets/wiz/plate-journey.svg" width="100%" alt="IV · The journey" />
 
-<img src="./assets/wiz/train.svg" width="100%" alt="A steam train at night. Carriages: 2022 joined GitHub; 2024 FAST, computer science; 2026 Trinity Byte; 2026 first in Pakistan, national essay competition." />
+<img src="./assets/wiz/train.svg" width="100%" alt="A steam train at night. Carriages: 2022 joined GitHub; 2024 FAST, computer science; 2026 Trinity Byte." />
 
 <img src="./assets/wiz/plate-duel.svg" width="100%" alt="V · The duel" />
 
-<img src="./assets/wiz/duel.svg" width="100%" alt="Aryan duels a hooded bug with a face of broken red pixels; their spell beams lock and push back and forth." />
+<img src="./assets/wiz/duel.svg" width="100%" alt="Aryan duels a pale, noseless dark wizard. Gold and green beams lock and lurch back and forth while the ground shakes, until the gold wins in a white flash and the dark wizard vanishes in smoke." />
 
 <br />
 <br />
@@ -47,6 +47,6 @@
 <a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=linkedin&logoColor=c9a24a" alt="LinkedIn: aryanigma" /></a>
 <a href="mailto:aryanaliminhas.dev@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email" /></a>
 
-<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Signed aryanigma in a great hall with floating candles under an enchanted night sky." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan stands at the end of a great hall under an enchanted night ceiling, among floating candles, moonlit windows and long tables. Mischief managed." /></a>
 
 </div>

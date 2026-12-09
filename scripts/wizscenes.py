@@ -6,11 +6,12 @@ import random
 from build_profile import BRONZE, BRONZE_HI, EMBER, MUTED, NIGHT, NIGHT2, PALE, gradients, sparkle, svg, text
 from pixel import MATS, OUTLINE, Canvas, rects, swap
 from sprites import WARM_FIRE, flame
-from wizarding import LAMP, STATS, WAND_TIP, crisp, stars, wizard
+from wizarding import LAMP, STATS, crisp, pose, stars, tip_at
 
 MATS.update({
     "G": ("#3fae5f", "#7be08f", "#267a3f"),  # potion
-    "z": ("#241c2e", "#352a44", "#17111f"),  # the bug's cloak
+    "z": ("#15121a", "#27222f", "#0b090e"),  # the dark lord's robes
+    "X": ("#d6dbd4", "#f0f2ec", "#a7b0a8"),  # his pale skin
     "B": ("#2f3a5c", "#435080", "#1f2740"),  # navy paint
     "M": ("#2f5a3c", "#3f7a52", "#1f3d29"),  # green paint
 })
@@ -129,48 +130,74 @@ def classroom(key, name, subject, lines, tags, frames, dur):
 
 STACK = ("C++", "PYTHON", "JAVA", "LINUX", "REACT", "VITE", "PIXIJS",
          "FASTAPI", "FLASK", "SOCKET.IO", "POSTGRESQL", "PGVECTOR", "SUPABASE", "OLLAMA")
-BOX = (("#6b1f29", "#8a2a36"), ("#2f3a5c", "#435080"), ("#2f5a3c", "#3f7a52"), ("#5a3a22", "#7a5230"))
+DULL = ("#3a2a1c", "#46321f", "#2f2418", "#4a2a26", "#2a2f2a", "#2c2a36", "#52402a", "#3d2a2a")
 
 
 def wand_shop():
+    """Floor-to-ceiling walls of narrow wand boxes, a ladder, a lamp, a counter; the labelled boxes are the tools."""
     rng = random.Random(9)
-    w, h = 1200, 430
-    bw, bh, gap, x0 = 150, 46, 16, 39
-    per = len(STACK) // 2
-    step = 2.0
-    cycle = step * len(STACK)
-    boxes, lit = [], []
-    for i, name in enumerate(STACK):
-        row, col = divmod(i, per)
-        x, y = x0 + col * (bw + gap), 116 + row * 150
-        body, edge = BOX[(i + row) % len(BOX)]
-        label, lw = text(name, x + bw / 2 + 12, y + bh / 2 + 6, 15 if len(name) < 9 else 12, "#2a1d18", "middle", 1.6 if len(name) < 9 else .8)
-        boxes.append(f'<rect x="{x}" y="{y}" width="{bw}" height="{bh}" fill="{body}"/>'
-                     f'<rect x="{x}" y="{y}" width="{bw}" height="4" fill="{edge}"/><rect x="{x}" y="{y + bh - 4}" width="{bw}" height="4" fill="#00000055"/>'
-                     f'<rect x="{x + 22}" y="{y + 8}" width="{bw - 30}" height="{bh - 16}" fill="#e6d9bb"/>'
-                     f'<rect x="{x + 6}" y="{y + 8}" width="10" height="{bh - 16}" fill="{BRONZE}"/>{label}'
-                     f'<rect x="{x - .5}" y="{y - .5}" width="{bw + 1}" height="{bh + 1}" fill="none" stroke="{OUTLINE}" stroke-width="2"/>')
-        sparks = "".join(sparkle(round(x + bw / 2 + rng.uniform(-60, 60)), round(y - 30 + rng.uniform(-24, 14)), rng.choice((4, 5, 7)), "#ffe39a")
-                         for _ in range(5))
-        a = i * step / cycle * 100
-        lit.append(f'<g opacity="0" style="animation:pick {cycle}s step-end {-cycle + i * step:.1f}s infinite">'
-                   f'<ellipse cx="{x + bw / 2}" cy="{y + bh / 2}" rx="{bw * .75}" ry="{bh * 1.6}" fill="url(#glow)"/>'
-                   f'<rect x="{x + bw / 2 - 2}" y="{y - 52}" width="4" height="58" fill="#7a5230" transform="rotate(14 {x + bw / 2} {y})"/>'
-                   f'<rect x="{x + bw / 2 - 2}" y="{y - 52}" width="4" height="6" fill="#fff3c4" transform="rotate(14 {x + bw / 2} {y})"/>{sparks}</g>')
-    shelves = "".join(f'<rect x="20" y="{116 + r * 150 + bh}" width="{w - 40}" height="14" fill="#5a3a22"/>'
-                      f'<rect x="20" y="{116 + r * 150 + bh}" width="{w - 40}" height="3" fill="#7a5230"/>' for r in (0, 1))
-    planks = "".join(f'<rect x="{x}" y="0" width="2" height="{h}" fill="#140f0c"/>' for x in range(0, w, 60))
-    dust = "".join(f'<rect x="{rng.randrange(20, w - 20)}" y="{rng.randrange(20, h - 20)}" width="2" height="2" fill="#e8d9a8" '
-                   f'style="animation:drift {rng.uniform(6, 12):.1f}s ease-in-out {-rng.uniform(0, 12):.1f}s infinite alternate"/>' for _ in range(36))
+    w, h = 1200, 470
+    bw, bh = 54, 20
+    wall = []
+    for row, y in enumerate(range(18, 352, bh + 2)):
+        x = -(row % 2) * bw // 2
+        while x < w:
+            width = bw + rng.choice((-6, 0, 0, 6))
+            depth = rng.random()
+            c = rng.choice(DULL)
+            wall.append(f'<rect x="{x}" y="{y}" width="{width - 2}" height="{bh}" fill="{c}"/>'
+                        f'<rect x="{x}" y="{y}" width="{width - 2}" height="2" fill="#ffffff" opacity=".06"/>'
+                        f'<rect x="{x + 4}" y="{y + 6}" width="{max(width - 14, 6)}" height="8" fill="#cbbf9f" opacity="{.25 + .25 * depth:.2f}"/>')
+            x += width
+    slots = [(1, 2), (3, 9), (5, 4), (7, 12), (9, 1), (11, 7), (13, 14), (2, 16), (4, 20), (6, 17), (8, 6), (10, 18), (12, 10), (14, 3)]
+    picked, lit = [], []
+    step, n = 1.8, len(STACK)
+    cycle = step * n
+    for i, (name, (row, col)) in enumerate(zip(STACK, slots)):
+        x, y = 30 + col * 54, 18 + row * (bh + 2) - 3
+        lw = 120
+        label, _ = text(name, x + lw / 2 + 4, y + 18, 13 if len(name) < 9 else 11, "#2a1d18", "middle", 1.2)
+        box = (f'<rect x="{x - 3}" y="{y + 3}" width="{lw + 6}" height="{bh + 6}" fill="#000" opacity=".45"/>'
+               f'<rect x="{x}" y="{y}" width="{lw}" height="{bh + 6}" fill="{BOX_TONE[i % 4]}"/>'
+               f'<rect x="{x}" y="{y}" width="{lw}" height="3" fill="#ffffff" opacity=".12"/>'
+               f'<rect x="{x + 8}" y="{y + 5}" width="{lw - 16}" height="{bh - 4}" fill="#e9dcbc"/>{label}'
+               f'<rect x="{x}" y="{y}" width="{lw}" height="{bh + 6}" fill="none" stroke="{OUTLINE}" stroke-width="2"/>')
+        delay = -cycle + i * step
+        picked.append(f'<g style="animation:slide {cycle}s ease-in-out {delay:.1f}s infinite">{box}</g>')
+        sparks = "".join(sparkle(round(x + lw / 2 + rng.uniform(-50, 50)), round(y - 24 + rng.uniform(-22, 12)), rng.choice((4, 6, 8)), "#ffe39a")
+                         for _ in range(6))
+        lit.append(f'<g opacity="0" style="animation:pick {cycle}s ease-in-out {delay:.1f}s infinite">'
+                   f'<ellipse cx="{x + lw / 2}" cy="{y + bh / 2}" rx="110" ry="46" fill="url(#glow)"/>'
+                   f'<g transform="rotate(-18 {x + lw / 2} {y})"><rect x="{x + lw / 2 - 30}" y="{y - 14}" width="62" height="5" fill="#7a5230"/>'
+                   f'<rect x="{x + lw / 2 + 26}" y="{y - 14}" width="6" height="5" fill="#fff3c4"/></g>{sparks}</g>')
+    ladder = (f'<g transform="rotate(12 1080 360)"><rect x="1040" y="40" width="8" height="330" fill="#6e4a2a"/>'
+              f'<rect x="1100" y="40" width="8" height="330" fill="#6e4a2a"/>'
+              + "".join(f'<rect x="1040" y="{y}" width="68" height="6" fill="#8a5e36"/>' for y in range(60, 370, 34)) + "</g>")
+    counter = (f'<rect y="356" width="{w}" height="{h - 356}" fill="#2a1c12"/><rect y="356" width="{w}" height="10" fill="#5a3a22"/>'
+               f'<rect y="356" width="{w}" height="3" fill="#8a5e36"/>'
+               f'<rect x="470" y="372" width="260" height="44" fill="#6b1f29"/><rect x="480" y="380" width="240" height="28" fill="#3a0f16"/>'
+               f'<rect x="500" y="390" width="200" height="6" fill="#7a5230"/><rect x="690" y="390" width="10" height="6" fill="#fff3c4"/>'
+               f'<rect x="740" y="380" width="150" height="34" fill="#46321f"/><rect x="748" y="386" width="134" height="22" fill="#e9dcbc"/>')
+    dust = "".join(f'<rect x="{rng.randrange(20, w - 20)}" y="{rng.randrange(20, 350)}" width="2" height="2" fill="#f3e3b0" '
+                   f'style="animation:drift {rng.uniform(6, 12):.1f}s ease-in-out {-rng.uniform(0, 12):.1f}s infinite alternate"/>' for _ in range(50))
     out = (f"<defs>{gradients()}"
-           f'<radialGradient id="glow"><stop stop-color="{LAMP}" stop-opacity=".55"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient>'
-           f'<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#1e1611"/><stop offset="1" stop-color="#120d0a"/></linearGradient></defs>'
-           f'<rect width="{w}" height="{h}" fill="url(#wall)"/>{planks}{shelves}{"".join(lit)}{"".join(boxes)}{dust}'
-           + text("EACH WAND CHOSEN FOR THE WORK", w / 2, 400, 13, MUTED, "middle", 3)[0] + frame(w, h))
-    css = ("@keyframes pick{0%{opacity:1}" + f"{100 / len(STACK):.2f}" + "%,100%{opacity:0}}"
+           f'<radialGradient id="glow"><stop stop-color="{LAMP}" stop-opacity=".6"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient>'
+           f'<radialGradient id="lampshade" cx=".2" cy="0" r="1"><stop stop-color="#ffcf7a" stop-opacity=".28"/><stop offset=".6" stop-color="#ffcf7a" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>'
+           f'<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".55"/><stop offset=".25" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient></defs>'
+           f'<rect width="{w}" height="{h}" fill="#140e0a"/>{"".join(wall)}'
+           f'<rect width="{w}" height="352" fill="url(#shade)"/>'
+           + "".join(lit) + "".join(picked) + ladder + counter
+           + f'<rect width="{w}" height="{h}" fill="url(#lampshade)"/>'
+           + f'<rect x="230" y="0" width="3" height="40" fill="#2a2a2a"/><path d="M212 40h40l-8 14h-24z" fill="#6d6a72"/><rect x="226" y="54" width="12" height="6" fill="#ffd05a"/>'
+           + dust + frame(w, h))
+    css = ("@keyframes pick{0%,1%{opacity:0}2.5%,6%{opacity:1}7.5%,100%{opacity:0}}"
+           "@keyframes slide{0%,1%{transform:translate(0,0)}2.5%,6%{transform:translate(-10px,4px)}7.5%,100%{transform:translate(0,0)}}"
            "@keyframes drift{to{transform:translate(18px,-22px)}}")
-    return svg(w, h, out, css, "The wand shop", "Shelves of wand boxes, each labelled with a tool: " + ", ".join(s.title() for s in STACK)
-               + ". One box at a time glows and its wand rises with sparks.")
+    return svg(w, h, out, css, "The wand shop", "A dusty shop with walls of narrow wand boxes, a ladder and a lamp. The labelled boxes are tools: "
+               + ", ".join(s.title() for s in STACK) + ". One at a time slides out and its wand rises with sparks.")
+
+
+BOX_TONE = ("#6b1f29", "#2f3a5c", "#2f5a3c", "#5a3a22")
 
 
 # ------------------------------------------------------------------ hourglasses (runs and recent work)
@@ -225,7 +252,7 @@ def hourglasses():
 
 # ------------------------------------------------------------------ the train (a timeline)
 
-MILESTONES = (("2022", "JOINED GITHUB"), ("2024", "FAST · COMPUTER SCIENCE"), ("2026", "TRINITY BYTE"), ("2026", "FIRST IN PAKISTAN · ESSAY"))
+MILESTONES = (("2022", "JOINED GITHUB"), ("2024", "FAST · COMPUTER SCIENCE"), ("2026", "TRINITY BYTE"))
 
 
 def engine(f):
@@ -305,79 +332,174 @@ def train():
 
 # ------------------------------------------------------------------ the duel
 
-def bug(f):
-    """A hooded figure whose face is broken red pixels: every bug, met halfway."""
-    rng = random.Random(f)
-    c = Canvas(28, 46, 1, 1)
-    c.poly([(9, 14), (21, 14), (24, 42), (5, 42)], "z").ellipse(15, 9, 6.2, 7, "z").poly([(9, 3), (15, 0), (20, 4)], "z")
-    c.line((9, 17), (5, 23), 1.4, "z").ellipse(4.6, 23.6, 1.1, 1.1, "z").line((4.4, 23), (2, 16), .45, "s")
+LORD_TIP = (1, 20)  # his wand tip, in cells
+
+
+def dark_lord(f):
+    """A tall, bald, pale wizard with red slit eyes and no nose, in black robes torn by the wind; facing left."""
+    c = Canvas(72, 90, 6, 1)
+    tatter = ((44, 46, 62, 62, 66, 84), (44, 46, 64, 60, 70, 80), (44, 46, 60, 64, 64, 86))[f]
+    c.poly([(tatter[0], tatter[1]), (tatter[2], tatter[3]), (tatter[4], tatter[5]), (44, 86)], "z")
+    c.poly([(25, 24), (39, 24), (43, 52), (50, 86), (15, 86), (21, 52)], "z")
+    c.poly([(21, 24), (43, 24), (40, 17), (24, 17)], "z")
+    c.line((24, 28), (10, 21), 2.6, "z")  # wand arm, raised
+    c.ellipse(32, 10, 6, 7.8, "X").ellipse(32, 4.5, 5.4, 4, "X")
+    c.ellipse(7.6, 20.6, 1.8, 1.6, "X")
+    c.line((6.5, 20.2), (-4, 19.6), .55, "w")  # a long pale wand
     col = c.colours()
-    for y in range(7, 13):
-        for x in range(12, 19):
-            col[(x, y)] = "#0b0508"
-    for _ in range(9):
-        col[(rng.randint(12, 18), rng.randint(7, 12))] = rng.choice(("#ff3048", "#ff6d82", "#a3142a"))
+    o = lambda x, y: (x + 6, y + 1)
+    for x in (28, 29, 34, 35):
+        col[o(x, 9)] = "#8b928b"  # sunken sockets
+        col[o(x, 10)] = "#ff2a3a" if (x in (29, 34)) else "#7a1018"
+    for p in ((31, 13), (33, 13)):
+        col[o(*p)] = "#2b2f2b"  # slits where a nose should be
+    for x in range(30, 35):
+        col[o(x, 16)] = "#6d736d"
+    for x0 in (26, 32, 38):  # long folds falling from the shoulders
+        for y in range(30, 85):
+            x = round(x0 + (x0 - 32) * (y - 30) / 60)
+            if col.get(o(x, y)) in (MATS["z"][0], MATS["z"][1]):
+                col[o(x, y)] = MATS["z"][2]
+            if col.get(o(x - 1, y)) == MATS["z"][0] and y % 3:
+                col[o(x - 1, y)] = MATS["z"][1]
     return col
 
 
+def bolt(rng, length, spread):
+    pts, x = [], 0
+    while x < length:
+        pts.append(f"{x:.0f},{rng.uniform(-spread, spread):.0f}")
+        x += rng.uniform(10, 22)
+    return " ".join(pts)
+
+
 def duel():
-    w, h = 1200, 400
-    ground = 340
-    s = 5
-    ax, bx = 120, w - 120 - 28 * s
-    me = crisp(ax, ground - 44 * s, s, rects(wizard()))
-    foe, foe_css = swap([rects(bug(f)) for f in range(3)], [0, 1, 2, 1], .4, "bg")
-    tip_a = (ax + (WAND_TIP[0] + .5) * s, ground - 44 * s + (WAND_TIP[1] + .5) * s)
-    tip_b = (bx + 2.5 * s, ground - 44 * s + 16.5 * s)
-    yb = (tip_a[1] + tip_b[1]) / 2
-    meet = "560;650;600;700;590;540;560"
-    left = ";".join(str(float(m) - tip_a[0]) for m in meet.split(";"))
-    right = ";".join(str(tip_b[0] - float(m)) for m in meet.split(";"))
-    an = lambda attr, vals: f'<animate attributeName="{attr}" values="{vals}" dur="7s" repeatCount="indefinite" calcMode="spline" keySplines="{";".join([".4 0 .6 1"] * 6)}"/>'
-    beams = (f'<rect x="{tip_a[0]}" y="{yb - 4}" height="8" fill="#ffd05a">{an("width", left)}</rect>'
-             f'<rect x="{tip_a[0]}" y="{yb - 1}" height="2" fill="#fff6d0">{an("width", left)}</rect>'
-             f'<rect y="{yb - 4}" height="8" fill="#e0304a">{an("x", meet)}{an("width", right)}</rect>'
-             f'<rect y="{yb - 1}" height="2" fill="#ffc2ca">{an("x", meet)}{an("width", right)}</rect>'
-             f'<circle cy="{yb}" r="40" fill="url(#clash)">{an("cx", meet)}</circle>'
-             f'<circle cy="{yb}" r="9" fill="#ffffff">{an("cx", meet)}</circle>')
-    flagstones = "".join(f'<rect x="{x}" y="{ground + (k % 2) * 30}" width="118" height="28" fill="#1b1f2c"/>'
-                         for k, x in enumerate(range(-40, w, 60)))
-    defs, bg = sky(w, h, "#0b0e1a", "#141826")
-    label, _ = text("ARYAN  ·  VERSUS  ·  THE BUG", w / 2, 386, 13, MUTED, "middle", 4)
+    w, h = 1200, 480
+    ground = 430
+    D = 12
+    me_x, me_y = 40, ground - 326
+    ax, ay = tip_at("point", me_x, me_y, 2)
+    s = 4
+    lx = w - 40 - 78 * s
+    ly = ay - (LORD_TIP[1] + 1 + .5) * s
+    bx = lx + (LORD_TIP[0] + 6 + .5) * s
+    lord, lord_css = swap([rects(dark_lord(f)) for f in range(3)], [0, 1, 2, 1], .5, "lf")
+    mid = (ax + bx) / 2
+    kt = [0, .12, .16, .30, .44, .56, .68, .78, .85, .875, .9, 1]
+    m = [mid, mid, mid, mid - 110, mid + 90, mid - 60, mid + 60, mid - 20, bx - 40, bx, bx, bx]
+    L = [0, 0] + [v - ax for v in m[2:10]] + [0, 0]
+    R = [0, 0] + [bx - v for v in m[2:9]] + [0, 0, 0]
+    RX = [bx, bx] + m[2:]
+    j = lambda vals: ";".join(f"{v:.0f}" for v in vals)
+    spline = ";".join([".45 0 .55 1"] * (len(kt) - 1))
+    an = lambda attr, vals: (f'<animate attributeName="{attr}" values="{j(vals)}" keyTimes="{";".join(map(str, kt))}" dur="{D}s" '
+                             f'repeatCount="indefinite" calcMode="spline" keySplines="{spline}"/>')
+    move = (f'<animateTransform attributeName="transform" type="translate" values="{";".join(f"{v:.0f} 0" for v in m)}" '
+            f'keyTimes="{";".join(map(str, kt))}" dur="{D}s" repeatCount="indefinite" calcMode="spline" keySplines="{spline}"/>')
+    beams = (f'<rect x="{ax}" y="{ay - 9}" height="18" fill="#ffb42a" opacity=".35">{an("width", L)}</rect>'
+             f'<rect x="{ax}" y="{ay - 5}" height="10" fill="#ffd05a">{an("width", L)}</rect>'
+             f'<rect x="{ax}" y="{ay - 2}" height="4" fill="#fffbe6">{an("width", L)}</rect>'
+             f'<rect y="{ay - 9}" height="18" fill="#21d15a" opacity=".35">{an("x", RX)}{an("width", R)}</rect>'
+             f'<rect y="{ay - 5}" height="10" fill="#3dff7a">{an("x", RX)}{an("width", R)}</rect>'
+             f'<rect y="{ay - 2}" height="4" fill="#e8fff0">{an("x", RX)}{an("width", R)}</rect>')
+    rng = random.Random(8)
+    crackle = [f'<polyline points="{bolt(rng, 90, 16)}" fill="none" stroke="#fff6d0" stroke-width="3" transform="translate(-90 0)"/>'
+               f'<polyline points="{bolt(rng, 90, 16)}" fill="none" stroke="#c9ffd8" stroke-width="3"/>'
+               + "".join(f'<rect x="{rng.uniform(-60, 60):.0f}" y="{rng.uniform(-50, 50):.0f}" width="4" height="4" fill="{rng.choice(("#fff3c4", "#7dffa6", "#ffffff"))}"/>'
+                         for _ in range(10)) for _ in range(4)]
+    cr, cr_css = swap(crackle, [0, 1, 2, 3], .36, "cr")
+    clash = (f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.15;.16;.87;.89;1" dur="{D}s" repeatCount="indefinite"/>'
+             f'<g>{move}<g transform="translate(0 {ay})">'
+             f'<circle r="90" fill="url(#clash)" style="animation:throb .3s ease-in-out infinite alternate"/>{cr}'
+             f'<circle r="13" fill="#ffffff"/></g></g></g>')
+    tips = "".join(f'<circle cx="{x}" cy="{ay}" r="26" fill="url(#{g})" style="animation:charge {D}s linear infinite"/>' for x, g in ((ax, "goldtip"), (bx, "greentip")))
+    smoke = "".join(f'<circle cx="{lx + 140 + rng.uniform(-60, 60):.0f}" cy="{ay + rng.uniform(-40, 160):.0f}" r="{rng.randint(24, 44)}" fill="#3b3f4c" opacity="0" '
+                    f'style="animation:smoke {D}s ease-out infinite"/>' for _ in range(9))
+    win = "".join(sparkle(round(me_x + 140 + rng.uniform(-120, 120)), round(me_y + rng.uniform(0, 300)), rng.choice((5, 7, 9)), "#ffe39a",
+                          'opacity="0" style="animation:win %ss ease-in-out infinite"' % D) for _ in range(14))
+    embers = "".join(f'<rect x="{rng.randrange(0, w)}" y="{rng.randrange(0, h)}" width="3" height="3" fill="{rng.choice(("#ffb42a", "#3dff7a"))}" opacity=".7" '
+                     f'style="animation:rise {rng.uniform(4, 8):.1f}s linear {-rng.uniform(0, 8):.1f}s infinite"/>' for _ in range(40))
+    shake = "".join(f"{p}%{{transform:translate({rng.choice((-1, 1)) * rng.uniform(1, a):.1f}px,{rng.choice((-1, 1)) * rng.uniform(1, a):.1f}px)}}"
+                    for p, a in [(p, 2.5 if p < 70 else 5) for p in range(17, 88)])
+    flagstones = "".join(f'<rect x="{x}" y="{ground + (k % 2) * 24}" width="118" height="22" fill="#1b1f2c"/>' for k, x in enumerate(range(-40, w, 60)))
+    defs, bg = sky(w, h, "#07090f", "#151a29")
+    label, _ = text("ARYAN  ·  VERSUS  ·  YOU-KNOW-WHO", w / 2, 468, 14, MUTED, "middle", 4)
+    scene = (bg + stars(random.Random(2), w, 10, 260, 40)
+             + f'<rect y="{ground}" width="{w}" height="{h - ground}" fill="#10131c"/>{flagstones}'
+             + f'<g style="animation:fade {D}s linear infinite">{crisp(lx, ly, s, lord)}</g>' + smoke
+             + pose("point", me_x, me_y, 2) + tips + beams + clash + win + embers)
     body = (f"<defs>{gradients()}{defs}"
-            f'<radialGradient id="clash"><stop stop-color="#fff3c4" stop-opacity=".9"/><stop offset=".4" stop-color="{EMBER}" stop-opacity=".35"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient></defs>'
-            f'{bg}{stars(random.Random(2), w, 10, 200, 30)}<rect y="{ground}" width="{w}" height="{h - ground}" fill="#11141d"/>{flagstones}'
-            + beams + me + crisp(bx, ground - 44 * s, s, foe) + label + frame(w, h))
-    return svg(w, h, body, foe_css + "@keyframes tw{50%{opacity:.15}}", "The duel",
-               "Aryan duels a hooded figure whose face is broken red pixels, the bug. Their spell beams lock and push back and forth.")
+            f'<radialGradient id="clash"><stop stop-color="#ffffff" stop-opacity=".95"/><stop offset=".3" stop-color="#ffe39a" stop-opacity=".5"/><stop offset="1" stop-color="#3dff7a" stop-opacity="0"/></radialGradient>'
+            f'<radialGradient id="goldtip"><stop stop-color="#fff6d0"/><stop offset="1" stop-color="#ffb42a" stop-opacity="0"/></radialGradient>'
+            f'<radialGradient id="greentip"><stop stop-color="#e8fff0"/><stop offset="1" stop-color="#21d15a" stop-opacity="0"/></radialGradient></defs>'
+            f'<g style="animation:shake {D}s linear infinite">{scene}</g>'
+            f'<rect width="{w}" height="{h}" fill="#ffffff" opacity="0" style="animation:flash {D}s linear infinite"/>'
+            + label + frame(w, h))
+    css = (lord_css + cr_css + "@keyframes tw{50%{opacity:.15}}"
+           f"@keyframes shake{{0%,16%{{transform:none}}{shake}88%,100%{{transform:none}}}}"
+           "@keyframes flash{0%,86.5%{opacity:0}87.5%{opacity:.75}92%,100%{opacity:0}}"
+           "@keyframes fade{0%,87%{opacity:1}88.5%,95%{opacity:0}100%{opacity:1}}"
+           "@keyframes smoke{0%,87%{opacity:0;transform:none}89%{opacity:.8}99%{opacity:0;transform:translateY(-60px) scale(1.6)}100%{opacity:0}}"
+           "@keyframes win{0%,88%{opacity:0}91%,95%{opacity:1}99%,100%{opacity:0}}"
+           "@keyframes charge{0%{opacity:.2;transform:scale(.4)}12%{opacity:1}16%,100%{opacity:0}}"
+           "@keyframes throb{to{transform:scale(1.25)}}"
+           "@keyframes rise{to{transform:translateY(-140px);opacity:0}}")
+    return svg(w, h, body, css, "The duel",
+               "Aryan and a pale, noseless dark wizard in black robes duel. Gold and green spell beams lock in a crackling knot that "
+               "lurches back and forth while the ground shakes, until Aryan's gold drives it home in a white flash and the dark wizard vanishes in smoke.")
 
 
 # ------------------------------------------------------------------ the great hall (footer)
 
 def great_hall():
+    """Under an enchanted night ceiling: rows of floating candles in depth, tall moonlit windows, long tables, and Aryan."""
     rng = random.Random(17)
-    w, h = 1200, 320
+    w, h = 1200, 440
+    vx, vy = w / 2, 170  # vanishing point
+    windows = "".join(
+        f'<path d="M{x} 300v-170a34 34 0 0 1 68 0v170z" fill="url(#moonlit)"/>'
+        f'<rect x="{x + 32}" y="100" width="4" height="200" fill="#1a1e2c"/><rect x="{x}" y="196" width="68" height="4" fill="#1a1e2c"/>'
+        for x in (40, 150, 982, 1092))
+    banners = "".join(f'<path d="M{x} 60h44v110l-22 -14l-22 14z" fill="{c}"/><rect x="{x}" y="60" width="44" height="4" fill="#e2b54a"/>'
+                      for x, c in ((256, "#6b1f29"), (360, "#2f5a3c"), (796, "#2f3a5c"), (900, "#5a3a22")))
+    tables = ""
+    for x0 in (180, 470, 730, 1020):
+        tables += (f'<path d="M{vx + (x0 - vx) * .25:.0f} {vy + 40} L{vx + (x0 + 26 - vx) * .25:.0f} {vy + 40} L{x0 + 60} {h} L{x0 - 60} {h} Z" fill="#3a2a1c"/>'
+                   f'<path d="M{vx + (x0 - vx) * .25:.0f} {vy + 40} L{vx + (x0 + 26 - vx) * .25:.0f} {vy + 40} L{x0 + 60} {h} L{x0 + 44} {h} Z" fill="#5a3a22"/>')
+        for k in range(1, 9):  # plates catching the light
+            t = k / 9
+            px_ = vx + (x0 - vx) * (.25 + .75 * t)
+            tables += f'<rect x="{px_ - 2 - 4 * t:.0f}" y="{vy + 40 + (h - vy - 40) * t:.0f}" width="{4 + 8 * t:.0f}" height="{2 + 2 * t:.0f}" fill="#e2b54a" opacity=".8"/>'
     candles = []
-    for _ in range(26):
-        x, y = rng.randrange(40, w - 40), rng.randrange(30, 190)
-        candles.append(f'<g style="animation:float {rng.uniform(3, 5):.1f}s ease-in-out {-rng.uniform(0, 5):.1f}s infinite alternate">'
-                       f'<circle cx="{x + 3}" cy="{y - 4}" r="14" fill="url(#candle)"/>'
-                       f'<rect x="{x}" y="{y}" width="6" height="18" fill="#e8e4dc"/><rect x="{x}" y="{y}" width="2" height="18" fill="#ffffff"/>'
-                       f'<rect x="{x + 2}" y="{y - 6}" width="3" height="5" fill="#ffd05a" style="animation:flick {rng.uniform(.3, .7):.2f}s step-end infinite alternate"/></g>')
-    banners = "".join(
-        f'<path d="M{x} 0h56v96l-28 -16l-28 16z" fill="{c}"/>' + sparkle(x + 28, 40, 12, "#e2b54a")
-        for x, c in ((110, "#6b1f29"), (330, "#2f5a3c"), (814, "#2f3a5c"), (1034, "#5a3a22")))
-    tables = "".join(f'<rect x="{x}" y="250" width="{tw}" height="10" fill="#3a2a1c"/><rect x="{x}" y="250" width="{tw}" height="3" fill="#5a3a22"/>'
-                     for x, tw in ((60, 440), (700, 440)))
-    sig, sw = text("aryanigma", w / 2, 160, 46, PALE, "middle", 1, "italic")
-    defs, bg = sky(w, h, "#0a0d1a", "#191d2c")
-    body = (f"<defs>{gradients()}{defs}"
-            f'<radialGradient id="candle"><stop stop-color="{LAMP}" stop-opacity=".35"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient></defs>'
-            f'{bg}{stars(rng, w, 8, 240, 70)}{banners}{tables}<rect y="262" width="{w}" height="{h - 262}" fill="#11131c"/>'
-            + "".join(candles) + sig + f'<rect x="{w / 2 - sw / 2:.0f}" y="180" width="{sw:.0f}" height="1.5" fill="url(#bronze)"/>'
-            + sparkle(w // 2, 181, 5, BRONZE_HI) + frame(w, h))
-    css = "@keyframes float{to{transform:translateY(-10px)}}@keyframes flick{50%{opacity:.6}}@keyframes tw{50%{opacity:.15}}"
-    return svg(w, h, body, css, "aryanigma", "Signed aryanigma in a great hall under an enchanted night ceiling, with floating candles and banners.")
+    for depth in range(4):
+        sc = .6 + depth * .45
+        for _ in range(14 + depth * 2):
+            x, y = rng.uniform(40, w - 40), 20 + depth * 34 + rng.uniform(0, 30)
+            cw, ch = 4 * sc, 14 * sc
+            candles.append(f'<g style="animation:float {rng.uniform(3, 5):.1f}s ease-in-out {-rng.uniform(0, 5):.1f}s infinite alternate">'
+                           f'<circle cx="{x:.0f}" cy="{y - 3 * sc:.0f}" r="{12 * sc:.0f}" fill="url(#candle)"/>'
+                           f'<rect x="{x - cw / 2:.1f}" y="{y:.0f}" width="{cw:.1f}" height="{ch:.0f}" fill="#efe9dc"/>'
+                           f'<rect x="{x - cw / 2:.1f}" y="{y:.0f}" width="{cw / 3:.1f}" height="{ch:.0f}" fill="#ffffff"/>'
+                           f'<rect x="{x - cw / 4:.1f}" y="{y - 5 * sc:.0f}" width="{cw / 2:.1f}" height="{4 * sc:.1f}" fill="#ffd05a" '
+                           f'style="animation:flick {rng.uniform(.3, .7):.2f}s step-end infinite alternate"/></g>')
+    me_scale = 1.6
+    me_x = w / 2 - 228 * me_scale / 2
+    me_y = h - 159 * me_scale - 4
+    motto, mw = text("MISCHIEF MANAGED", w / 2, 418, 14, PALE, "middle", 6)
+    defs, bg = sky(w, h, "#060812", "#1c2134")
+    body = (f"<defs>{gradients()}{defs}<clipPath id=\"hall\"><rect width=\"{w}\" height=\"{h}\"/></clipPath>"
+            f'<radialGradient id="candle"><stop stop-color="{LAMP}" stop-opacity=".45"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient>'
+            f'<linearGradient id="moonlit" x2="0" y2="1"><stop stop-color="#5d7cb0" stop-opacity=".55"/><stop offset="1" stop-color="#1c2438" stop-opacity=".9"/></linearGradient>'
+            f'<radialGradient id="dais" cy=".9"><stop stop-color="#ffd05a" stop-opacity=".25"/><stop offset="1" stop-color="#ffd05a" stop-opacity="0"/></radialGradient></defs>'
+            f'{bg}{stars(rng, w, 6, 150, 90)}'
+            f'<rect y="300" width="{w}" height="{h - 300}" fill="#12141d"/>'
+            + windows + banners + tables + "".join(candles)
+            + f'<ellipse cx="{w / 2}" cy="{h - 20}" rx="260" ry="90" fill="url(#dais)" clip-path="url(#hall)"/>'
+            + pose("front", me_x, me_y, me_scale)
+            + f'<rect x="{w / 2 - mw / 2 - 30:.0f}" y="398" width="{mw + 60:.0f}" height="28" fill="#0b0d14" opacity=".85"/>' + motto + frame(w, h))
+    css = "@keyframes float{to{transform:translateY(-9px)}}@keyframes flick{50%{opacity:.55}}@keyframes tw{50%{opacity:.15}}"
+    return svg(w, h, body, css, "The great hall", "Aryan stands at the end of a great hall under an enchanted night ceiling, among floating candles, "
+               "moonlit windows, banners and long tables. Mischief managed.")
 
 
 def build():

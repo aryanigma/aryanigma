@@ -4,8 +4,13 @@ Original pixel art only: no names, crests or likenesses from any film or book.
 Run: python scripts/wizarding.py   (writes assets/wiz/*.svg)
 """
 
+import base64
+import io
 import json
+from pathlib import Path
 import random
+
+from PIL import Image
 
 from build_profile import (ASSETS, BRONZE, BRONZE_HI, EMBER, MUTED, NIGHT, NIGHT2, PALE, gradients, plate, snow,
                            sparkle, svg, text)
@@ -42,6 +47,27 @@ def crisp(x, y, s, inner):
 # ------------------------------------------------------------------ sprites
 
 STATS = json.loads((ASSETS / "stats.json").read_text())
+ART = Path(__file__).resolve().parents[1] / "art"
+POSES = {"raise": (128, 14), "point": (128, 37), "front": (76, 17)}  # wand tip, in art pixels
+PIXELATED = "image-rendering:crisp-edges;image-rendering:pixelated"
+
+
+def pose(name, x, y, scale, crop=None, flip=False):
+    """Aryan's own character art (art/aryan-*.png, native pixels), embedded so the SVG stays one file."""
+    im = Image.open(ART / f"aryan-{name}.png")
+    if crop:
+        im = im.crop(crop)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True)
+    data = base64.b64encode(buf.getvalue()).decode()
+    w, h = im.width * scale, im.height * scale
+    tf = f' transform="translate({2 * x + w} 0) scale(-1 1)"' if flip else ""
+    return f'<image href="data:image/png;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}" style="{PIXELATED}"{tf}/>'
+
+
+def tip_at(name, x, y, scale):
+    tx, ty = POSES[name]
+    return x + (tx + .5) * scale, y + (ty + .5) * scale
 WAND_TIP = (24, 16)
 
 
@@ -198,10 +224,17 @@ def arrival():
         f'<g style="animation:row{i} {d}s ease-in-out {-k}s infinite alternate">{crisp(x, lake + y, 4, rects(boat()))}'
         f'<circle cx="{x + 16.5 * 4}" cy="{lake + y + 4.5 * 4}" r="22" fill="url(#lamp)"/></g>'
         for i, (x, y, d, k) in enumerate(((360, 14, 18, 2), (470, 58, 22, 9), (330, 84, 20, 14))))
-    me, me_css = rects(wizard()), ""
-    mx, my, ms = 96, h - 46 * 5 - 4, 5
-    tip = (mx + (WAND_TIP[0] + .5) * ms, my + (WAND_TIP[1] + .5) * ms)
-    motes = ""
+    mx, my, ms = 36, h - 326, 2
+    me, me_css = (f'<g style="animation:breathe 3.2s steps(1) infinite">{pose("raise", mx, my, ms)}</g>',
+                  "@keyframes breathe{50%{transform:translateY(2px)}}")
+    tip_ = tip_at("raise", mx, my, ms)
+    rng2 = random.Random(5)
+    motes = (f'<g style="transform-box:fill-box;transform-origin:center;animation:orbit 4s linear infinite">'
+             f'<ellipse cx="{tip_[0]}" cy="{tip_[1]}" rx="58" ry="16" fill="none" stroke="#ffe39a" stroke-width="3" stroke-dasharray="18 26" opacity=".8"/></g>'
+             + "".join(sparkle(round(tip_[0] + rng2.uniform(-50, 50)), round(tip_[1] + rng2.uniform(-40, 30)), rng2.choice((4, 6, 8)), "#fff3c4",
+                               f'opacity="0" style="animation:glint {rng2.uniform(1.4, 2.6):.1f}s ease-in-out {-rng2.uniform(0, 3):.1f}s infinite"')
+                       for _ in range(9)))
+    tip = tip_
     title, tw = text("ARYAN ALI KHAN", 64, 94, 50, PALE, tracking=7)
     sub, _ = text("SYSTEMS THAT KEEP RUNNING AFTER DARK", 64, 150, 15, MUTED, tracking=3.2)
     shore = Canvas(110, 30)
@@ -225,8 +258,8 @@ def arrival():
 <g style="animation:fly 16s linear infinite">{crisp(0, 210, 3, owls)}</g>
 {boats}
 {crisp(0, h - 30 * 4, 4, rects(shore.colours(outline=False)))}
-<circle cx="{tip[0]}" cy="{tip[1]}" r="46" fill="url(#wandglow)" style="animation:pulse 2.4s ease-in-out infinite"/>
-{crisp(mx, my, ms, me)}{motes}
+<circle cx="{tip[0]}" cy="{tip[1]}" r="70" fill="url(#wandglow)" style="animation:pulse 2.4s ease-in-out infinite"/>
+{me}{motes}
 {title}<rect x="64" y="116" width="{tw:.0f}" height="2" fill="url(#bronze)"/>{sparkle(round(64 + tw / 2), 117, 6, BRONZE_HI)}
 {sub}
 <rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>"""
@@ -234,6 +267,7 @@ def arrival():
            "@keyframes shim{0%,100%{opacity:0}50%{opacity:.35}}"
            "@keyframes fly{from{transform:translateX(-80px)}to{transform:translateX(1280px)}}"
            "@keyframes pulse{50%{opacity:.55}}"
+           "@keyframes orbit{to{transform:rotate(360deg)}}@keyframes glint{0%,60%,100%{opacity:0}75%{opacity:1}}"
            "@keyframes mote{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}"
            "@keyframes flick0{0%{opacity:1}40%{opacity:.55}55%{opacity:1}}"
            "@keyframes flick1{0%{opacity:.7}30%{opacity:1}80%{opacity:.6}}"
@@ -361,13 +395,13 @@ def vault():
     # rails and the cart, with a small Aryan riding in it
     rails = (f'<rect y="{floor - 6}" width="{w}" height="4" fill="#6d6a72"/><rect y="{floor - 6}" width="{w}" height="1" fill="#8f8c95"/>'
              + "".join(f'<rect x="{x}" y="{floor - 3}" width="22" height="7" fill="#3a2a1c"/>' for x in range(0, w, 40)))
-    rider = rects({p: c for p, c in wizard(wand=False).items() if p[1] <= 20})
+    rider = pose("point", 0, 0, 1.5, crop=(20, 0, 146, 70))
     cart = Canvas(30, 16, 1, 1).poly([(0, 2), (28, 2), (25, 12), (3, 12)], "s")
     cart.ellipse(7, 13, 2.4, 2.4, "K").ellipse(21, 13, 2.4, 2.4, "K")
     cart_c = cart.colours()
     for x in range(1, 29):
         cart_c[(x, 3)] = "#e2b54a"
-    ride = f'<g style="animation:ride 12s ease-in-out infinite">{crisp(14, floor - 120, 4, rider)}{crisp(0, floor - 98, 4, rects(cart_c, 0, 9))}</g>'
+    ride = f'<g style="animation:ride 12s ease-in-out infinite"><g transform="translate(-10 {floor - 130})">{rider}</g>{crisp(0, floor - 98, 4, rects(cart_c, 0, 9))}</g>'
     # the chained dragon on a ledge, and two torches
     s = 4.2
     wings, wing_css = swap([rects(wing(i)) for i in range(3)], [0, 0, 1, 0, 2, 0], 3.2, "wg")
