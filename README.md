@@ -1,12 +1,12 @@
 <div align="center">
 
-<a href="https://aryanaliminhas.com"><img src="./assets/wiz/arrival.svg" width="100%" alt="Aryan Ali Khan: systems that keep running after dark. Aryan in a long coat raises a glowing wand on the shore of a night lake as lantern boats cross toward a lit castle." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/arrival.svg" width="100%" alt="Aryan Ali Khan: computer science at FAST, building at Trinity Byte. Aryan in a long coat raises a glowing wand on the shore of a night lake as lantern boats cross toward a lit castle." /></a>
 
 <img src="./assets/wiz/letter.svg" width="100%" alt="An owl delivers a scroll that unrolls and writes itself: I study computer science at FAST since 2024 and build for clients at Trinity Byte since 2026. In 2026 I placed first in Pakistan in a national essay competition. Signed Aryan." />
 
 <img src="./assets/wiz/plate-vault.svg" width="100%" alt="I · The vault" />
 
-<img src="./assets/wiz/vault.svg" width="100%" alt="A mine cart rides to a round vault door that rolls aside onto heaps of gold, while a chained dragon breathes fire. Engraved below: total commits, and commits per year." />
+<img src="./assets/wiz/vault.svg" width="100%" alt="A mine cart rides to a round vault door that rolls aside onto heaps of gold, while a chained dragon breathes fire. Below it: the inventory of commits." />
 
 <img src="./assets/hoard.svg" width="100%" alt="This year's commits on every branch of every repository, public and private: the count, the longest and current runs, a heap of gold, and one coin per day." />
 
@@ -47,6 +47,6 @@
 <a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=linkedin&logoColor=c9a24a" alt="LinkedIn: aryanigma" /></a>
 <a href="mailto:aryanaliminhas.dev@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email" /></a>
 
-<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan stands at the end of a great hall under an enchanted night ceiling, among floating candles, moonlit windows and long tables. Mischief managed." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan stands in the centre aisle of a great hall: floating candles, moonlit windows, torches, banners and four long tables under an enchanted night sky. Mischief managed." /></a>
 
 </div>

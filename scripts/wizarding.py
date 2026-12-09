@@ -223,7 +223,7 @@ def arrival():
     boats = "".join(
         f'<g style="animation:row{i} {d}s ease-in-out {-k}s infinite alternate">{crisp(x, lake + y, 4, rects(boat()))}'
         f'<circle cx="{x + 16.5 * 4}" cy="{lake + y + 4.5 * 4}" r="22" fill="url(#lamp)"/></g>'
-        for i, (x, y, d, k) in enumerate(((360, 14, 18, 2), (470, 58, 22, 9), (330, 84, 20, 14))))
+        for i, (x, y, d, k) in enumerate(((380, 8, 18, 2), (500, 38, 22, 9), (360, 64, 20, 14))))
     mx, my, ms = 36, h - 326, 2
     me, me_css = (f'<g style="animation:breathe 3.2s steps(1) infinite">{pose("raise", mx, my, ms)}</g>',
                   "@keyframes breathe{50%{transform:translateY(2px)}}")
@@ -236,7 +236,7 @@ def arrival():
                        for _ in range(9)))
     tip = tip_
     title, tw = text("ARYAN ALI KHAN", 64, 94, 50, PALE, tracking=7)
-    sub, _ = text("SYSTEMS THAT KEEP RUNNING AFTER DARK", 64, 150, 15, MUTED, tracking=3.2)
+    sub, _ = text("COMPUTER SCIENCE AT FAST  ·  BUILDING AT TRINITY BYTE", 64, 150, 15, MUTED, tracking=3.2)
     shore = Canvas(110, 30)
     shore.poly([(0, 6), (40, 4), (70, 10), (94, 20), (110, 30), (0, 30)], "x")
     body_svg = f"""<defs>{gradients()}
@@ -273,7 +273,7 @@ def arrival():
            "@keyframes flick1{0%{opacity:.7}30%{opacity:1}80%{opacity:.6}}"
            "@keyframes flick2{0%{opacity:1}65%{opacity:.4}75%{opacity:1}}"
            + "".join(f"@keyframes row{i}{{to{{transform:translateX({d}px)}}}}" for i, d in enumerate((120, -90, 150))))
-    desc = ("Aryan Ali Khan: systems that keep running after dark. A pixel Aryan in a long coat stands on the shore "
+    desc = ("Aryan Ali Khan: computer science at FAST, building at Trinity Byte. A pixel Aryan in a long coat stands on the shore "
             "of a night lake with a glowing wand, lantern boats cross toward a lit castle on a cliff, and an owl flies past the moon.")
     return svg(w, h, body_svg, css, "Aryan Ali Khan", desc)
 
@@ -389,7 +389,7 @@ def vault():
             gc[(x, y)] = rng.choice(("#fff6d0", "#a77a22", "#d6304a", "#3fbf7f"))
     inside = (crisp(dx + 10, dy + 10, ds, rects(hole.colours()))
               + f'<circle cx="{dx + 150}" cy="{dy + 160}" r="110" fill="url(#goldglow)"/>'
-              + crisp(dx + 15, dy + 125, ds, rects(gc)))
+              + f'<g clip-path="url(#vaulthole)">{crisp(dx + 15, dy + 125, ds, rects(gc))}</g>')
     door_svg = (f'<g style="animation:door 12s ease-in-out infinite">{crisp(dx, dy, ds, rects(door))}'
                 f'<g style="transform-box:fill-box;transform-origin:center;animation:wheel 12s ease-in-out infinite">{crisp(dx + 80, dy + 80, ds, rects(wheel.colours()))}</g></g>')
     # rails and the cart, with a small Aryan riding in it
@@ -401,7 +401,7 @@ def vault():
     cart_c = cart.colours()
     for x in range(1, 29):
         cart_c[(x, 3)] = "#e2b54a"
-    ride = f'<g style="animation:ride 12s ease-in-out infinite"><g transform="translate(-10 {floor - 130})">{rider}</g>{crisp(0, floor - 98, 4, rects(cart_c, 0, 9))}</g>'
+    ride = f'<g style="animation:ride 12s ease-in-out infinite"><g transform="translate(-6 {floor - 135})">{rider}</g>{crisp(0, floor - 76, 4, rects(cart_c))}</g>'
     # the chained dragon on a ledge, and two torches
     s = 4.2
     wings, wing_css = swap([rects(wing(i)) for i in range(3)], [0, 0, 1, 0, 2, 0], 3.2, "wg")
@@ -430,22 +430,22 @@ def vault():
     ring = f'<circle cx="384" cy="150" r="9" fill="none" stroke="#8f8c95" stroke-width="4"/>'
     counts = {int(k): v for k, v in STATS["years"].items()}
     total = sum(counts.values())
-    big, bw = text(f"{total:,} COMMITS", w / 2, 436, 26, "url(#bronze)", "middle", 5, "bold")
-    years_line = "  ·  ".join(f"{n:,} IN {y}" for y, n in sorted(counts.items(), reverse=True)) + "  ·  VAULT OPENED 2022"
-    small_, _ = text(years_line, w / 2, 452 - 2, 11, MUTED, "middle", 2.5)
-    label = (f'<rect x="{w / 2 - bw / 2 - 40:.0f}" y="400" width="{bw + 80:.0f}" height="56" fill="#0b0d14" stroke="{BRONZE}" stroke-opacity=".6"/>'
-             + big + small_)
+    big, bw = text("THE INVENTORY OF COMMITS LIES BELOW", w / 2, 436, 17, "url(#bronze)", "middle", 4.5)
+    arrow = "".join(f'<rect x="{w / 2 - 2 + dx_ * 4}" y="{444 + abs(dx_) * -4 + 8}" width="4" height="4" fill="{BRONZE_HI}"/>' for dx_ in (-2, -1, 0, 1, 2))
+    label = (f'<rect x="{w / 2 - bw / 2 - 40:.0f}" y="406" width="{bw + 80:.0f}" height="48" fill="#0b0d14" stroke="{BRONZE}" stroke-opacity=".6"/>'
+             + big + f'<g style="animation:nudge 1.6s ease-in-out infinite">{arrow}</g>')
     body_svg = (f"<defs>{gradients()}"
                 f'<radialGradient id="torch"><stop stop-color="{EMBER}" stop-opacity=".35"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient>'
+                f'<clipPath id="vaulthole"><circle cx="{dx + 150}" cy="{dy + 150}" r="132"/></clipPath>'
                 f'<radialGradient id="goldglow"><stop stop-color="#ffd05a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd05a" stop-opacity="0"/></radialGradient></defs>'
                 f'<rect width="{w}" height="{h}" fill="#10121b"/>{rock}'
                 f'<rect y="{floor}" width="{w}" height="{h - floor}" fill="#0b0d14"/>'
                 + inside + door_svg + torches + ledge + dragon + ring + chain + rails + ride + label
                 + f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>')
-    css += ("@keyframes pulse{50%{opacity:.6}}"
+    css += ("@keyframes pulse{50%{opacity:.6}}@keyframes nudge{50%{transform:translateY(3px)}}"
             "@keyframes wheel{0%,8%{transform:rotate(0)}30%,82%{transform:rotate(360deg)}96%,100%{transform:rotate(0)}}"
             "@keyframes door{0%,30%{transform:translateX(0)}46%,80%{transform:translateX(300px)}94%,100%{transform:translateX(0)}}"
-            "@keyframes ride{0%{transform:translateX(-160px)}28%,84%{transform:translateX(560px)}100%{transform:translateX(1260px)}}")
+            "@keyframes ride{0%{transform:translateX(-220px)}22%,84%{transform:translateX(420px)}100%{transform:translateX(1300px)}}")
     desc = ("Deep underground, a mine cart carries a small Aryan along the rails to a round vault door; its wheel turns, "
             "the door rolls aside onto heaps of gold, and a chained pale dragon stirs on a ledge between torches.")
     return svg(w, h, body_svg, css, "The vault", desc)

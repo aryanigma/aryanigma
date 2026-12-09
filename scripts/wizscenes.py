@@ -177,7 +177,8 @@ def wand_shop():
                f'<rect y="356" width="{w}" height="3" fill="#8a5e36"/>'
                f'<rect x="470" y="372" width="260" height="44" fill="#6b1f29"/><rect x="480" y="380" width="240" height="28" fill="#3a0f16"/>'
                f'<rect x="500" y="390" width="200" height="6" fill="#7a5230"/><rect x="690" y="390" width="10" height="6" fill="#fff3c4"/>'
-               f'<rect x="740" y="380" width="150" height="34" fill="#46321f"/><rect x="748" y="386" width="134" height="22" fill="#e9dcbc"/>')
+               f'<rect x="740" y="380" width="150" height="34" fill="#46321f"/><rect x="748" y="386" width="134" height="22" fill="#e9dcbc"/>'
+               + text("EST. 2022", 815, 402, 12, "#2a1d18", "middle", 2)[0])
     dust = "".join(f'<rect x="{rng.randrange(20, w - 20)}" y="{rng.randrange(20, 350)}" width="2" height="2" fill="#f3e3b0" '
                    f'style="animation:drift {rng.uniform(6, 12):.1f}s ease-in-out {-rng.uniform(0, 12):.1f}s infinite alternate"/>' for _ in range(50))
     out = (f"<defs>{gradients()}"
@@ -377,7 +378,7 @@ def duel():
     w, h = 1200, 480
     ground = 430
     D = 12
-    me_x, me_y = 40, ground - 326
+    me_x, me_y = 40, ground - 326 + 20  # feet set onto the flagstones, not their edge
     ax, ay = tip_at("point", me_x, me_y, 2)
     s = 4
     lx = w - 40 - 78 * s
@@ -452,54 +453,100 @@ def duel():
 # ------------------------------------------------------------------ the great hall (footer)
 
 def great_hall():
-    """Under an enchanted night ceiling: rows of floating candles in depth, tall moonlit windows, long tables, and Aryan."""
+    """A great hall in one-point perspective: enchanted sky, moonlit windows, torches, four long tables, floating candles."""
     rng = random.Random(17)
-    w, h = 1200, 440
-    vx, vy = w / 2, 170  # vanishing point
-    windows = "".join(
-        f'<path d="M{x} 300v-170a34 34 0 0 1 68 0v170z" fill="url(#moonlit)"/>'
-        f'<rect x="{x + 32}" y="100" width="4" height="200" fill="#1a1e2c"/><rect x="{x}" y="196" width="68" height="4" fill="#1a1e2c"/>'
-        for x in (40, 150, 982, 1092))
-    banners = "".join(f'<path d="M{x} 60h44v110l-22 -14l-22 14z" fill="{c}"/><rect x="{x}" y="60" width="44" height="4" fill="#e2b54a"/>'
-                      for x, c in ((256, "#6b1f29"), (360, "#2f5a3c"), (796, "#2f3a5c"), (900, "#5a3a22")))
+    w, h = 1200, 470
+    vx, vy = 600, 160
+    bl, br, bt, bb = 430, 770, 70, 236  # back wall
+    lerp = lambda a, b, t: a + (b - a) * t
+    # ceiling, walls, floor
+    shell = (f'<path d="M0 0H{w}V60L{br} {bt}H{bl}L0 60Z" fill="url(#sky)"/>'
+             f'<path d="M0 60L{bl} {bt}V{bb}L0 {h}Z" fill="url(#wallL)"/><path d="M{w} 60L{br} {bt}V{bb}L{w} {h}Z" fill="url(#wallR)"/>'
+             f'<rect x="{bl}" y="{bt}" width="{br - bl}" height="{bb - bt}" fill="#221f2e"/>'
+             f'<path d="M{bl} {bb}H{br}L{w} {h}H0Z" fill="#1a1820"/>')
+    tiles = "".join(f'<path d="M{lerp(bl, br, k / 12):.0f} {bb}L{lerp(-300, w + 300, k / 12):.0f} {h}" stroke="#25222d" stroke-width="2"/>' for k in range(13))
+    tiles += "".join(f'<rect x="0" y="{lerp(bb, h, (k / 8) ** 1.8):.0f}" width="{w}" height="2" fill="#25222d"/>' for k in range(1, 8))
+    blocks = "".join(f'<rect x="{x}" y="{y}" width="26" height="12" fill="#2a2638"/>' for y in range(bt + 4, bb - 10, 16) for x in range(bl + 4 + (y // 16) % 2 * 13, br - 26, 30))
+    big_window = (f'<path d="M{vx - 70} {bb - 30}V{bt + 70}Q{vx} {bt - 10} {vx + 70} {bt + 70}V{bb - 30}Z" fill="url(#moon)"/>'
+                  + "".join(f'<rect x="{vx - 70 + k * 35 - 2}" y="{bt + 40}" width="4" height="{bb - bt - 70}" fill="#14121c"/>' for k in (1, 2, 3))
+                  + f'<rect x="{vx - 70}" y="{bt + 110}" width="140" height="4" fill="#14121c"/>')
+    head_table = (f'<rect x="{bl + 30}" y="{bb - 26}" width="{br - bl - 60}" height="12" fill="#4a321f"/><rect x="{bl + 30}" y="{bb - 26}" width="{br - bl - 60}" height="3" fill="#7a5230"/>'
+                  + "".join(f'<rect x="{x}" y="{bb - 31}" width="4" height="5" fill="#e2b54a"/>' for x in range(bl + 44, br - 40, 22)))
+    side = ""
+    for sgn in (-1, 1):
+        for k in range(4):  # pointed windows receding along each wall
+            t0, t1 = .1 + k * .22, .22 + k * .22
+            xa, xb = (lerp(0, bl, t0), lerp(0, bl, t1)) if sgn < 0 else (lerp(w, br, t0), lerp(w, br, t1))
+            ya_top, yb_top = lerp(110, bt + 30, t0), lerp(110, bt + 30, t1)
+            ya_bot, yb_bot = lerp(380, bb - 40, t0), lerp(380, bb - 40, t1)
+            xm, ym = (xa + xb) / 2, (ya_top + yb_top) / 2 - lerp(60, 14, t0)
+            side += f'<path d="M{xa:.0f} {ya_bot:.0f}L{xa:.0f} {ya_top:.0f}L{xm:.0f} {ym:.0f}L{xb:.0f} {yb_top:.0f}L{xb:.0f} {yb_bot:.0f}Z" fill="url(#moon)" opacity=".85"/>'
+            side += f'<path d="M{xm:.0f} {ym + 6:.0f}L{xm:.0f} {(ya_bot + yb_bot) / 2:.0f}" stroke="#14121c" stroke-width="{lerp(5, 2, t0):.0f}"/>'
+            for f_ in (.35, .7):  # transoms
+                side += f'<path d="M{xa:.0f} {lerp(ya_top, ya_bot, f_):.0f}L{xb:.0f} {lerp(yb_top, yb_bot, f_):.0f}" stroke="#14121c" stroke-width="{lerp(4, 2, t0):.0f}"/>'
+            tx, ty = (xb + (lerp(0, bl, t1 + .08) if sgn < 0 else lerp(w, br, t1 + .08))) / 2, lerp(250, bb - 60, t1)
+            side += (f'<circle cx="{tx:.0f}" cy="{ty:.0f}" r="{lerp(46, 18, t1):.0f}" fill="url(#torch)" style="animation:pulse {1.4 + k * .2:.1f}s ease-in-out infinite"/>'
+                     f'<rect x="{tx - 2:.0f}" y="{ty:.0f}" width="4" height="{lerp(20, 8, t1):.0f}" fill="#4a321f"/>'
+                     f'<rect x="{tx - 3:.0f}" y="{ty - lerp(10, 5, t1):.0f}" width="6" height="{lerp(10, 5, t1):.0f}" fill="#ffb42a" style="animation:flick .4s step-end infinite alternate"/>')
+            if k < 3:
+                bxx = lerp(0, bl, t1 + .05) if sgn < 0 else lerp(w, br, t1 + .05)
+                bw_ = lerp(34, 12, t1)
+                col = ("#6b1f29", "#2f5a3c", "#2f3a5c", "#5a3a22")[(k + (sgn > 0) * 2) % 4]
+                side += f'<path d="M{bxx - bw_ / 2:.0f} {lerp(64, bt + 4, t1):.0f}h{bw_:.0f}v{lerp(150, 50, t1):.0f}l{-bw_ / 2:.0f} {-lerp(14, 6, t1):.0f}l{-bw_ / 2:.0f} {lerp(14, 6, t1):.0f}z" fill="{col}"/>'
     tables = ""
-    for x0 in (180, 470, 730, 1020):
-        tables += (f'<path d="M{vx + (x0 - vx) * .25:.0f} {vy + 40} L{vx + (x0 + 26 - vx) * .25:.0f} {vy + 40} L{x0 + 60} {h} L{x0 - 60} {h} Z" fill="#3a2a1c"/>'
-                   f'<path d="M{vx + (x0 - vx) * .25:.0f} {vy + 40} L{vx + (x0 + 26 - vx) * .25:.0f} {vy + 40} L{x0 + 60} {h} L{x0 + 44} {h} Z" fill="#5a3a22"/>')
-        for k in range(1, 9):  # plates catching the light
-            t = k / 9
-            px_ = vx + (x0 - vx) * (.25 + .75 * t)
-            tables += f'<rect x="{px_ - 2 - 4 * t:.0f}" y="{vy + 40 + (h - vy - 40) * t:.0f}" width="{4 + 8 * t:.0f}" height="{2 + 2 * t:.0f}" fill="#e2b54a" opacity=".8"/>'
+    for xn in (150, 420, 780, 1050):  # near-end centre of each table
+        xf = lerp(vx, xn, .3)
+        tw_n, tw_f = 70, 14
+        tables += (f'<path d="M{xf - tw_f - 10:.0f} {bb + 4}L{xf - tw_f - 4:.0f} {bb + 4}L{xn - tw_n - 14:.0f} {h}L{xn - tw_n - 40:.0f} {h}Z" fill="#2e2016"/>'
+                   f'<path d="M{xf + tw_f + 4:.0f} {bb + 4}L{xf + tw_f + 10:.0f} {bb + 4}L{xn + tw_n + 40:.0f} {h}L{xn + tw_n + 14:.0f} {h}Z" fill="#2e2016"/>'
+                   f'<path d="M{xf - tw_f:.0f} {bb + 2}L{xf + tw_f:.0f} {bb + 2}L{xn + tw_n:.0f} {h}L{xn - tw_n:.0f} {h}Z" fill="#5a3a22"/>'
+                   f'<path d="M{xf - tw_f:.0f} {bb + 2}L{xf - tw_f + 3:.0f} {bb + 2}L{xn - tw_n + 12:.0f} {h}L{xn - tw_n:.0f} {h}Z" fill="#7a5230"/>')
+        for k in range(1, 10):
+            t = (k / 10) ** 1.4
+            y = lerp(bb + 6, h - 6, t)
+            for side_ in (-.5, .5):
+                x = lerp(xf, xn, t) + side_ * lerp(tw_f, tw_n, t)
+                sz = lerp(3, 12, t)
+                tables += f'<rect x="{x - sz / 2:.0f}" y="{y - sz / 3:.0f}" width="{sz:.0f}" height="{max(sz / 3, 2):.0f}" fill="#e2b54a"/>'
+            tables += f'<rect x="{lerp(xf, xn, t) - lerp(1, 4, t):.0f}" y="{y - lerp(4, 16, t):.0f}" width="{lerp(2, 8, t):.0f}" height="{lerp(4, 16, t):.0f}" fill="#c9a24a"/>'
     candles = []
-    for depth in range(4):
-        sc = .6 + depth * .45
-        for _ in range(14 + depth * 2):
-            x, y = rng.uniform(40, w - 40), 20 + depth * 34 + rng.uniform(0, 30)
-            cw, ch = 4 * sc, 14 * sc
+    for d in range(7):
+        t = d / 6
+        y0, sc = lerp(bt + 6, 26, t), lerp(.5, 1.9, t)
+        n = 9 + d * 2
+        for i in range(n):
+            x = lerp(lerp(bl - 20, -40, t), lerp(br + 20, w + 40, t), (i + .5 + rng.uniform(-.3, .3)) / n)
+            y = y0 + rng.uniform(-6, 6) * sc
+            if abs(x - vx) < 190 and y < 84:
+                continue  # leave the motto clear
+            cw, ch = 3 * sc, 12 * sc
             candles.append(f'<g style="animation:float {rng.uniform(3, 5):.1f}s ease-in-out {-rng.uniform(0, 5):.1f}s infinite alternate">'
-                           f'<circle cx="{x:.0f}" cy="{y - 3 * sc:.0f}" r="{12 * sc:.0f}" fill="url(#candle)"/>'
+                           f'<circle cx="{x:.0f}" cy="{y - 2 * sc:.0f}" r="{10 * sc:.0f}" fill="url(#candle)"/>'
                            f'<rect x="{x - cw / 2:.1f}" y="{y:.0f}" width="{cw:.1f}" height="{ch:.0f}" fill="#efe9dc"/>'
-                           f'<rect x="{x - cw / 2:.1f}" y="{y:.0f}" width="{cw / 3:.1f}" height="{ch:.0f}" fill="#ffffff"/>'
-                           f'<rect x="{x - cw / 4:.1f}" y="{y - 5 * sc:.0f}" width="{cw / 2:.1f}" height="{4 * sc:.1f}" fill="#ffd05a" '
+                           f'<rect x="{x - cw / 2:.1f}" y="{y:.0f}" width="{max(cw / 3, 1):.1f}" height="{ch:.0f}" fill="#ffffff"/>'
+                           f'<rect x="{x - cw / 4:.1f}" y="{y - 4 * sc:.0f}" width="{max(cw / 2, 1):.1f}" height="{3.4 * sc:.1f}" fill="#ffd05a" '
                            f'style="animation:flick {rng.uniform(.3, .7):.2f}s step-end infinite alternate"/></g>')
-    me_scale = 1.6
-    me_x = w / 2 - 228 * me_scale / 2
-    me_y = h - 159 * me_scale - 4
-    motto, mw = text("MISCHIEF MANAGED", w / 2, 418, 14, PALE, "middle", 6)
-    defs, bg = sky(w, h, "#060812", "#1c2134")
-    body = (f"<defs>{gradients()}{defs}<clipPath id=\"hall\"><rect width=\"{w}\" height=\"{h}\"/></clipPath>"
-            f'<radialGradient id="candle"><stop stop-color="{LAMP}" stop-opacity=".45"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient>'
-            f'<linearGradient id="moonlit" x2="0" y2="1"><stop stop-color="#5d7cb0" stop-opacity=".55"/><stop offset="1" stop-color="#1c2438" stop-opacity=".9"/></linearGradient>'
-            f'<radialGradient id="dais" cy=".9"><stop stop-color="#ffd05a" stop-opacity=".25"/><stop offset="1" stop-color="#ffd05a" stop-opacity="0"/></radialGradient></defs>'
-            f'{bg}{stars(rng, w, 6, 150, 90)}'
-            f'<rect y="300" width="{w}" height="{h - 300}" fill="#12141d"/>'
-            + windows + banners + tables + "".join(candles)
-            + f'<ellipse cx="{w / 2}" cy="{h - 20}" rx="260" ry="90" fill="url(#dais)" clip-path="url(#hall)"/>'
+    clouds = "".join(f'<ellipse cx="{rng.randrange(0, w)}" cy="{rng.randrange(10, 60)}" rx="{rng.randrange(80, 160)}" ry="{rng.randrange(8, 16)}" fill="#8a9ac0" opacity=".08" '
+                     f'style="animation:cloud {rng.uniform(30, 50):.0f}s linear {-rng.uniform(0, 40):.0f}s infinite alternate"/>' for _ in range(7))
+    me_scale = 1.9
+    me_x, me_y = vx - 152 * me_scale, h - 159 * me_scale - 6
+    motto, mw = text("Mischief managed.", vx, 50, 30, PALE, "middle", 1, "italic")
+    defs = (f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#060812"/><stop offset="1" stop-color="#151a2e"/></linearGradient>'
+            f'<linearGradient id="wallL"><stop stop-color="#16141d"/><stop offset="1" stop-color="#262234"/></linearGradient>'
+            f'<linearGradient id="wallR" x1="1" x2="0"><stop stop-color="#16141d"/><stop offset="1" stop-color="#262234"/></linearGradient>'
+            f'<linearGradient id="moon" x2="0" y2="1"><stop stop-color="#7d9bd0"/><stop offset="1" stop-color="#2a3756"/></linearGradient>'
+            f'<radialGradient id="candle"><stop stop-color="{LAMP}" stop-opacity=".5"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient>'
+            f'<radialGradient id="torch"><stop stop-color="{EMBER}" stop-opacity=".45"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient>'
+            f'<radialGradient id="warm" cy=".35"><stop stop-color="#ffcf7a" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>')
+    body = (f"<defs>{gradients()}{defs}</defs>" + shell + stars(rng, w, 4, 64, 60) + clouds + blocks + big_window + head_table + tiles + side
+            + tables + f'<rect width="{w}" height="{h}" fill="url(#warm)"/>' + "".join(candles)
             + pose("front", me_x, me_y, me_scale)
-            + f'<rect x="{w / 2 - mw / 2 - 30:.0f}" y="398" width="{mw + 60:.0f}" height="28" fill="#0b0d14" opacity=".85"/>' + motto + frame(w, h))
-    css = "@keyframes float{to{transform:translateY(-9px)}}@keyframes flick{50%{opacity:.55}}@keyframes tw{50%{opacity:.15}}"
-    return svg(w, h, body, css, "The great hall", "Aryan stands at the end of a great hall under an enchanted night ceiling, among floating candles, "
-               "moonlit windows, banners and long tables. Mischief managed.")
+            + motto + f'<rect x="{vx - mw / 2:.0f}" y="62" width="{mw:.0f}" height="1.5" fill="url(#bronze)"/>' + sparkle(vx, 63, 5, BRONZE_HI)
+            + frame(w, h))
+    css = ("@keyframes float{to{transform:translateY(-8px)}}@keyframes flick{50%{opacity:.55}}@keyframes tw{50%{opacity:.15}}"
+           "@keyframes pulse{50%{opacity:.6}}@keyframes cloud{to{transform:translateX(160px)}}")
+    return svg(w, h, body, css, "The great hall", "Aryan stands in the centre aisle of a great hall under an enchanted night sky: floating candles in rows, "
+               "moonlit pointed windows, torches, banners, and four long tables set with gold. Mischief managed.")
 
 
 def build():
