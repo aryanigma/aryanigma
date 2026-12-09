@@ -1,6 +1,6 @@
 # Recount your commits, redraw every picture that shows them, and publish to main.
 # Needs: Python with fonttools, and the GitHub CLI signed in (gh auth login). Run: .\scripts\refresh.ps1
-$ErrorActionPreference = 'Stop'
+# Each step's exit code is checked; git's progress messages on stderr are not errors.
 $root = Split-Path $PSScriptRoot
 Set-Location $root
 
@@ -18,6 +18,7 @@ if (Test-Path $claims) { $env:PROFILE_CLAIMS = (Get-Content $claims -Raw).Trim()
 else { Write-Warning 'No .claims file: shared-account commits will not be counted.' }
 
 $env:PROFILE_ACTIVITY_TOKEN = gh auth token
+if ($LASTEXITCODE) { throw 'Sign in first: gh auth login' }
 try {
     Invoke-Step { python scripts/generate_activity.py }
     Push-Location scripts
