@@ -29,7 +29,7 @@ BASE_CSS = (
 
 def svg(w, h, body, css="", title="", desc=""):
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
         f'role="img" aria-labelledby="t d"><title id="t">{title}</title><desc id="d">{desc}</desc>'
         f"<style>{BASE_CSS}{css}</style>{body}</svg>\n"
     )
