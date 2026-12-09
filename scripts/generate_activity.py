@@ -47,7 +47,6 @@ def pages(token, url):
 
 
 MY_NAMES = {"aryan ali khan", "aryanigma", "aryan-minhas"}  # author names you commit under, whatever the email
-DATA_BRANCH = "profile-data"  # where the refresh bot publishes; never counted
 
 
 def parse_claims(text):
@@ -80,10 +79,10 @@ def commit_dates(token, claims=frozenset()):
     for repo in repos:
         if not repo["size"]:
             continue  # empty repos answer 409
+        if repo["full_name"].casefold() == f"{PROFILE}/{PROFILE}":
+            continue  # the profile repo itself never counts, so editing or refreshing it can't inflate the total
         try:
             for branch in pages(token, f"{repo['url']}/branches?per_page=100"):
-                if repo["full_name"].casefold() == f"{PROFILE}/{PROFILE}" and branch["name"] == DATA_BRANCH:
-                    continue
                 for c in pages(token, f"{repo['url']}/commits?per_page=100&sha={quote(branch['name'], safe='')}"):
                     if is_mine(c, repo["full_name"], claims):
                         seen[c["sha"]] = (c["commit"]["author"]["date"], repo["language"] or "Other")
