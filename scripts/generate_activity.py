@@ -229,11 +229,13 @@ def render(dates, now, archive=False):
     past = range(now.year - 1, min(START_YEAR, *years) - 1, -1)
     gap, inner, y0 = 24, [], 0
     for y in past:
+        if not years.get(y) and y != START_YEAR:
+            continue  # years with no commits are left out; only the opening year is marked
         if years.get(y):
             inner.append(panel(days, years, y, now, y0))
             y0 += PANEL_H + gap
         else:  # an empty year is a short strip, not a blank calendar
-            note = "THE VAULT OPENED  ·  JANUARY 2022" if y == START_YEAR else "NO COMMITS THIS YEAR"
+            note = "THE VAULT OPENED  ·  JANUARY 2022"
             inner.append(f'<g transform="translate(0 {y0})"><rect width="{PANEL_W}" height="110" fill="url(#panel)"/>'
                          + text(str(y), 64, 66, 20, BRONZE, tracking=6) + f'<rect x="64" y="80" width="60" height="2" fill="url(#bronze)"/>'
                          + text(note, 380, 64, 15, MUTED, tracking=3)

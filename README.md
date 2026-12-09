@@ -44,8 +44,8 @@
 <br />
 
 <a href="https://aryanaliminhas.com"><img src="https://img.shields.io/badge/aryanaliminhas.com-0f1220?style=for-the-badge&logo=googlechrome&logoColor=c9a24a" alt="Website: aryanaliminhas.com" /></a>
-<a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=linkedin&logoColor=c9a24a" alt="LinkedIn: aryanigma" /></a>
-<a href="mailto:aryanaliminhas.dev@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email" /></a>
+<a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiByeD0iMyIgZmlsbD0iI2M5YTI0YSIvPjxjaXJjbGUgY3g9IjciIGN5PSI2LjgiIHI9IjEuOCIgZmlsbD0iIzBmMTIyMCIvPjxyZWN0IHg9IjUuNCIgeT0iOS44IiB3aWR0aD0iMy4yIiBoZWlnaHQ9IjkiIGZpbGw9IiMwZjEyMjAiLz48cGF0aCBkPSJNMTAuNiA5LjhoM3YxLjRjLjUtLjkgMS42LTEuNiAzLTEuNiAyLjUgMCAzLjQgMS42IDMuNCA0djUuMmgtMy4xdi00LjZjMC0xLjEtLjMtMi0xLjQtMnMtMS43LjktMS43IDJ2NC42aC0zLjJ6IiBmaWxsPSIjMGYxMjIwIi8%2BPC9zdmc%2B" alt="LinkedIn: aryanigma" /></a>
+<a href="mailto:aryan.a.minhas@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email: aryan.a.minhas@gmail.com" /></a>
 
 <a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan chases a winged golden ball around a great hall on his broom and catches it in a burst of gold. Four house banners show his top languages by share of commits: JavaScript 57%, TypeScript 13%, HTML 8%, C++ 7%. Mischief managed." /></a>
 

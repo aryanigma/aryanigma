@@ -306,7 +306,7 @@ def train():
     s = 4
     eng, eng_css = swap([rects(engine(f)) for f in range(2)], [0, 1], .3, "en")
     car, car_css = swap([rects(carriage(f)) for f in range(2)], [0, 1], .3, "ca")
-    ex = 40
+    ex = (w - (48 * s + len(MILESTONES) * (52 * s + 8))) / 2  # engine plus carriages, centred
     parts = [f'<g transform="translate({ex + 48 * s} {rail - 29 * s}) scale({-s} {s})" shape-rendering="crispEdges">{eng}</g>']
     plates = []
     for i, (year, label) in enumerate(MILESTONES):
