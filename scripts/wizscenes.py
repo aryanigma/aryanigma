@@ -475,22 +475,24 @@ def broom_flight(D=16):
         ks = "".join(f"{pct(a)}{{opacity:1}}{pct(b)}{{opacity:0}}" for a, b in spans)
         return f"@keyframes v-{name}{{0%{{opacity:0}}{ks}}}"
 
-    def turn(name, seq, a, b):  # one pass through the given frames between a% and b% of the loop
+    def turn(name, *segs):  # each seg (frames, a, b): one pass through those frames between a% and b% of the loop
         cw = meta[name][0]
-        ks = "".join(f"{pct(a + (b - a) * i / len(seq))}{{transform:translateX({-k * cw}px)}}" for i, k in enumerate(seq))
-        return f"@keyframes f-{name}{{0%{{transform:translateX({-seq[0] * cw}px)}}{ks}}}"
+        ks = "".join(f"{pct(a + (b - a) * i / len(seq))}{{transform:translateX({-k * cw}px)}}"
+                     for seq, a, b in segs for i, k in enumerate(seq))
+        return f"@keyframes f-{name}{{0%{{transform:translateX({-segs[0][0][0] * cw}px)}}{ks}}}"
 
     # where he is (x, y, scale) through the loop
-    path = [(0, 150, 330, 2.4), (20, 575, 292, 2.4), (40, 1000, 318, 2.4),
-            (50, 900, 196, 1.3), (66, 600, 154, 1.15), (82, 300, 172, 1.2),
+    path = [(0, 150, 330, 2.4), (18, 560, 292, 2.4), (35, 950, 314, 2.4),
+            (42, 1020, 262, 1.9), (50, 900, 196, 1.3), (66, 600, 154, 1.15), (82, 300, 172, 1.2),
             (92, 175, 290, 2.1), (100, 150, 330, 2.4)]
     move = "".join(f"{pct(t)}{{transform:translate({x}px,{y}px) scale({s})}}" for t, x, y, s in path)
     css = (f"@keyframes fly{{{move}}}"
-           + shown("fr", [(0, 40), (92, 100.1)]) + shown("tr", [(40, 50)]) + shown("fl", [(50, 82)]) + shown("tl", [(82, 92)])
+           + shown("fr", [(0, 35), (92, 100.1)]) + shown("tr", [(35, 44)]) + shown("fl", [(50, 82)]) + shown("tl", [(44, 50), (82, 92)])
            + f"@keyframes fr{{to{{transform:translateX({-meta['fly-right'][0] * 8}px)}}}}"
            + f"@keyframes fl{{to{{transform:translateX({-meta['fly-left'][0] * 8}px)}}}}"
-           + turn("turn-right", [5, 4, 3, 2, 1, 0], 40, 50)   # facing right, turning away from us
-           + turn("turn-left", [3, 2, 1, 0], 82, 92))         # facing left, turning back toward us and on to the right
+           + turn("turn-right", ([4, 2, 1, 0], 35, 44))  # right wall: from facing right, round to his back...
+           + turn("turn-left", ([4, 3], 44, 50),         # ...and on round to facing left, then the far pass
+                  ([3, 2, 1, 0], 82, 92)))               # left wall: from facing left, toward us, to facing right
     loop = f"{D}s linear infinite"
     steps = f"{D}s step-end infinite"
     markup = (f'<g style="animation:fly {loop}">'
