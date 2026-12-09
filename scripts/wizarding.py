@@ -4,12 +4,14 @@ Original pixel art only: no names, crests or likenesses from any film or book.
 Run: python scripts/wizarding.py   (writes assets/wiz/*.svg)
 """
 
+import json
 import random
 
 from build_profile import (ASSETS, BRONZE, BRONZE_HI, EMBER, MUTED, NIGHT, NIGHT2, PALE, gradients, plate, snow,
                            sparkle, svg, text)
 from pixel import MATS, OUTLINE, Canvas, rects, swap
-from sprites import WARM_FIRE, body, flame, tail, wing
+from portrait import FACE, portrait
+from sprites import BLUE_FIRE, MOUTH, WARM_FIRE, body, breath, flame, tail, wing
 
 OUT = ASSETS / "wiz"
 
@@ -25,6 +27,7 @@ MATS.update({
     "x": ("#1f2230", "#2c3043", "#151722"),  # cliff rock
     "u": ("#e3e8ef", "#ffffff", "#b4bfcc"),  # moon
     "O": ("#8a6a4a", "#b08a62", "#5e4630"),  # owl feathers
+    "Q": ("#6e533a", "#8e6c4c", "#4b3826"),  # owl wings
     "Y": ("#d9c8a8", "#efe2c6", "#b09f80"),  # owl face
     "P": ("#e6d9bb", "#f5ecd5", "#c4b48d"),  # parchment
     "R": ("#9b2230", "#c4384a", "#6a1520"),  # wax
@@ -39,70 +42,51 @@ def crisp(x, y, s, inner):
 
 # ------------------------------------------------------------------ sprites
 
-def aryan(blink=False, wand=True):
-    """Aryan from the photos: middle-parted dark hair to the jaw, moustache, white collar and dark tie under a
-    maroon sweater, long charcoal overcoat, grey trousers; one hand in a pocket, the other raising a wand."""
-    c = Canvas(26, 42, 1, 1)
-    c.line((9, 33), (9, 38), 1.1, "t").line((13, 33), (13, 38), 1.1, "t")
-    c.ellipse(8.6, 38.6, 1.9, .9, "K").ellipse(13.6, 38.6, 1.9, .9, "K")
-    c.poly([(5.5, 14), (16.5, 14), (18, 34.5), (4, 34.5)], "o")  # coat
-    c.poly([(9, 13.5), (13, 13.5), (12.4, 26), (9.6, 26)], "v")  # sweater in the open coat
-    c.poly([(9.6, 26), (12.4, 26), (12.6, 34.5), (9.4, 34.5)], "t")
-    c.line((6, 15), (4.8, 25), 1.3, "o")  # arm into the pocket
-    if wand:
-        c.line((16, 15), (19, 21), 1.3, "o").ellipse(19.6, 21.6, 1.1, 1.1, "p").line((19.8, 21), (22.4, 13.5), .45, "d")
-    else:
-        c.line((16, 15), (17.2, 25), 1.3, "o").ellipse(17.4, 25.6, 1, 1, "p")
-    c.line((11, 10.5), (11, 13.5), 1, "p")  # neck
-    c.ellipse(11, 6.6, 4.7, 4.9, "h")  # hair mass
-    c.poly([(7.9, 6), (14.1, 6), (14.1, 9.6), (12.4, 11.7), (9.6, 11.7), (7.9, 9.6)], "p")  # face
-    c.poly([(7.4, 5.2), (10.8, 4.3), (8.2, 8.2)], "h").poly([(11.2, 4.3), (14.6, 5.2), (13.8, 8.2)], "h")  # middle part
-    c.line((7.2, 6), (7.4, 11), .9, "h").line((14.8, 6), (14.6, 11), .9, "h")
-    col = c.colours()
-    for x, y in ((10, 14), (11, 15), (13, 14), (12, 15)):
-        col[(x, y)] = "#ece7dd"  # collar points
-    for y in range(15, 20):
-        col[(12, y)] = "#1a1a1e"  # tie
-    for x in (10, 14):
-        col[(x, 8)] = "#2a1d18"  # brows
-        col[(x, 9)] = "#c99470" if blink else "#140e0c"
-    for x in (11, 12, 13):
-        col[(x, 11)] = "#2a1d18"  # moustache
-    for y in (19, 23, 27):
-        col[(17, y)] = "#0f0f12"  # coat buttons
-    return col
-
-
-WAND_TIP = (24, 15)  # cell of the wand's tip in aryan()
-
-
 def owl(up):
-    c = Canvas(20, 14, 1, 1)
-    c.ellipse(9, 7, 4, 3.4, "O").ellipse(13.4, 5.4, 2.6, 2.4, "O")
+    """Side view in flight, facing right: round head with ear tufts and a pale facial disc, barred body."""
+    c = Canvas(32, 24, 1, 1)
     if up:
-        c.poly([(6, 6), (9, 0), (11, 5)], "O").poly([(8, 6), (3, 1), (5, 6.5)], "O")
-    else:
-        c.poly([(6, 7), (10, 12), (11, 7)], "O").poly([(7, 7), (2, 11), (4, 7)], "O")
-    c.poly([(5.5, 6), (1, 7.5), (5.5, 8.5)], "O")
+        c.poly([(11, 10), (19, 9), (16, 1), (11, -1), (6, 2)], "Q")
+    c.poly([(9, 11), (2, 12), (1, 15), (9, 15)], "Q")  # tail
+    c.ellipse(14, 13, 6.5, 5, "O").ellipse(21, 9.5, 4.6, 4.4, "O")
+    c.poly([(18.5, 6), (18.6, 2.6), (20.6, 5.4)], "O").poly([(22, 5.4), (23.6, 2.8), (24, 6)], "O")
+    c.ellipse(22.6, 10, 2.9, 3.1, "Y")
+    if not up:
+        c.poly([(11, 12), (19, 12), (17, 22), (12, 23), (7, 19)], "Q")
+    c.line((15, 17.5), (15, 19.5), .5, "w").line((18, 17.5), (18, 19.5), .5, "w")  # talons
     col = c.colours()
-    col[(15, 6)] = "#ffd05a"
-    col[(16, 6)] = OUTLINE
+    col[(24, 10)] = "#ffb43a"
+    col[(23, 10)] = col[(24, 11)] = "#140e0c"
+    col[(26, 11)] = col[(26, 12)] = "#c79a3c"  # beak
+    for x, y in ((12, 12), (14, 14), (16, 12), (11, 15), (15, 16), (13, 10)):
+        if col.get((x, y)) == MATS["O"][0]:
+            col[(x, y)] = MATS["O"][2]
     return col
 
 
 def perched_owl(blink):
-    c = Canvas(14, 18, 1, 1)
-    c.ellipse(6, 11, 4.6, 5.4, "O").ellipse(6, 5, 4.2, 3.8, "O")
-    c.poly([(2.2, 2.6), (2.8, -.6), (4.6, 2)], "O").poly([(9.8, 2.6), (9.2, -.6), (7.4, 2)], "O")
-    c.ellipse(6, 5.4, 3.2, 2.6, "Y").ellipse(6, 12, 2.8, 3.6, "Y")
-    c.line((4.6, 16.2), (4.6, 17.2), .5, "w").line((7.4, 16.2), (7.4, 17.2), .5, "w")
+    """Front view: ear tufts, a heart of two pale discs, big amber eyes, barred chest, folded wings, talons."""
+    c = Canvas(24, 30, 1, 1)
+    c.ellipse(11, 18, 8, 9, "O").ellipse(11, 9, 7.6, 6.4, "O")
+    c.poly([(4, 5), (3, -1), (7.5, 3.5)], "O").poly([(18, 5), (19, -1), (14.5, 3.5)], "O")
+    c.ellipse(7.8, 9.2, 3.4, 3.4, "Y").ellipse(14.2, 9.2, 3.4, 3.4, "Y")
+    c.ellipse(11, 19.5, 5, 6.2, "Y")
+    c.poly([(2.6, 13), (6, 14), (6.5, 26), (3.6, 24)], "Q").poly([(19.4, 13), (16, 14), (15.5, 26), (18.4, 24)], "Q")
+    for x in (8, 10, 12, 14):
+        c.line((x, 26.5), (x, 28), .5, "w")
     col = c.colours()
-    for x in (5, 8):
-        col[(x, 6)] = "#b09f80" if blink else "#ffb43a"
-        col[(x, 7)] = "#b09f80" if blink else "#140e0c"
-    col[(6, 7)] = col[(7, 7)] = "#c79a3c"
-    for x, y in ((6, 11), (8, 12), (5, 13), (7, 14)):
-        col[(x, y)] = "#8a6a4a"
+    for cx in (8, 14):
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                col[(cx + dx, 9 + dy)] = MATS["Y"][2] if blink else "#ffb43a"
+        if not blink:
+            col[(cx, 9)] = col[(cx, 10)] = "#140e0c"
+            col[(cx - 1, 8)] = "#fff3c4"
+    col[(11, 11)] = col[(11, 12)] = "#c79a3c"
+    for y in range(16, 25, 3):  # chevron bars on the chest
+        for x in range(8, 15):
+            if (x + y) % 3 == 0 and col.get((x, y)) == MATS["Y"][0]:
+                col[(x, y)] = "#a38b6a"
     return col
 
 
@@ -193,13 +177,10 @@ def arrival():
         f'<g style="animation:row{i} {d}s ease-in-out {-k}s infinite alternate">{crisp(x, lake + y, 4, rects(boat()))}'
         f'<circle cx="{x + 16.5 * 4}" cy="{lake + y + 4.5 * 4}" r="22" fill="url(#lamp)"/></g>'
         for i, (x, y, d, k) in enumerate(((360, 14, 18, 2), (470, 58, 22, 9), (330, 84, 20, 14))))
-    me, me_css = swap([rects(aryan()), rects(aryan(blink=True))], [0] * 14 + [1], 5.0, "me")
-    mx, my, ms = 96, h - 42 * 5 - 6, 5
-    tip = (mx + (WAND_TIP[0] + .5) * ms, my + (WAND_TIP[1] + .5) * ms)
-    motes = "".join(
-        f'<rect x="{tip[0] + rng.uniform(-6, 6):.0f}" y="{tip[1]:.0f}" width="3" height="3" fill="#fff3c4" '
-        f'style="animation:mote {rng.uniform(2.2, 3.6):.1f}s linear {-rng.uniform(0, 3):.1f}s infinite"/>'
-        for _ in range(7))
+    me, me_css = rects(portrait()), ""
+    mx, my, ms = 30, h - 282, 1.9
+    tip = (mx + 70 * ms, my + 45 * ms)  # his face: a warm light falls on it, as in the photo
+    motes = ""
     title, tw = text("ARYAN ALI KHAN", 64, 94, 50, PALE, tracking=7)
     sub, _ = text("SYSTEMS THAT KEEP RUNNING AFTER DARK", 64, 150, 15, MUTED, tracking=3.2)
     shore = Canvas(110, 30)
@@ -223,7 +204,7 @@ def arrival():
 <g style="animation:fly 16s linear infinite">{crisp(0, 210, 3, owls)}</g>
 {boats}
 {crisp(0, h - 30 * 4, 4, rects(shore.colours(outline=False)))}
-<circle cx="{tip[0]}" cy="{tip[1]}" r="44" fill="url(#wandglow)" style="animation:pulse 2.4s ease-in-out infinite"/>
+<circle cx="{tip[0]}" cy="{tip[1]}" r="150" fill="url(#wandglow)" opacity=".35" style="animation:pulse 4s ease-in-out infinite"/>
 {crisp(mx, my, ms, me)}{motes}
 {title}<rect x="64" y="116" width="{tw:.0f}" height="2" fill="url(#bronze)"/>{sparkle(round(64 + tw / 2), 117, 6, BRONZE_HI)}
 {sub}
@@ -245,16 +226,18 @@ def arrival():
 LETTER = (
     ("To whoever opens this,", "italic", 26),
     ("I study computer science at FAST, since 2024,", "text", 20),
-    ("and build for clients at Trinity Byte, since 2025.", "text", 20),
+    ("and build for clients at Trinity Byte, since 2026.", "text", 20),
     ("In 2026 I placed first in Pakistan in a national essay competition.", "text", 20),
     ("Mostly, I write systems that keep running after dark.", "text", 20),
 )
 
 
 def letter():
-    w, h = 1200, 470
+    """An owl flies in with a rolled scroll, drops it and lands on a perch; the scroll unrolls and writes itself."""
+    w, h, D = 1200, 470, 15
     pw, ph = 118, 66  # parchment, in 6px cells
     px, py = (w - pw * 6) / 2, 40
+    cx, cy = w / 2, py + ph * 3
     paper = Canvas(pw + 2, ph + 2, 1, 1)
     rng = random.Random(4)
     edge = [(0, 0)] + [(x, rng.uniform(-.6, .6)) for x in range(8, pw, 8)] + [(pw, 0), (pw, ph)] + \
@@ -265,47 +248,68 @@ def letter():
         x, y = rng.randrange(3, pw), rng.randrange(3, ph)
         if pc.get((x, y)) == MATS["P"][0]:
             pc[(x, y)] = "#d9caa6"
+
+    def anim(attr, values, times, kind=None):
+        tag = f'animateTransform attributeName="transform" type="{kind}"' if kind else f'animate attributeName="{attr}"'
+        return f'<{tag} values="{values}" keyTimes="{times}" dur="{D}s" repeatCount="indefinite"/>'
+
     lines, clips = [], []
     y = py + 74
-    for i, (s, face, size) in enumerate(LETTER):
-        d, lw = text(s, px + 60, y, size, INK, face=face)
-        start, dur = .6 + i * 1.5, 1.4
+    for i, (s_, face, size) in enumerate(LETTER):
+        d, lw = text(s_, px + 60, y, size, INK, face=face)
+        a0 = .32 + i * .075
         clips.append(f'<clipPath id="ink{i}"><rect x="{px + 50}" y="{y - size - 8}" height="{size + 20}" width="0">'
-                     f'<animate attributeName="width" values="0;0;{lw + 24:.0f};{lw + 24:.0f};0" '
-                     f'keyTimes="0;{start / 14:.3f};{(start + dur) / 14:.3f};.94;1" dur="14s" repeatCount="indefinite"/></rect></clipPath>')
+                     + anim("width", f"0;0;{lw + 24:.0f};{lw + 24:.0f}", f"0;{a0:.3f};{a0 + .065:.3f};1") + "</rect></clipPath>")
         lines.append(f'<g clip-path="url(#ink{i})">{d}</g>')
         y += 56 if i == 0 else 44
-    sig, sw = text("Aryan", px + pw * 6 - 330, py + ph * 6 - 52, 40, INK, face="italic")
-    seal = Canvas(16, 16, 1, 1).ellipse(7, 7, 7, 7, "R")
-    sc = seal.colours()
+    clips.append(f'<clipPath id="unroll"><rect x="{px - 10}" width="{pw * 6 + 20}">'
+                 + anim("y", f"{cy};{cy};{py - 6};{py - 6}", "0;.2;.3;1")
+                 + anim("height", f"0;0;{ph * 6 + 12};{ph * 6 + 12}", "0;.2;.3;1") + "</rect></clipPath>")
+    sig, _ = text("Aryan", px + pw * 6 - 330, py + ph * 6 - 52, 40, INK, face="italic")
+    seal = Canvas(16, 16, 1, 1).ellipse(7, 7, 7, 7, "R").colours()
     mono, _ = text("A", 0, 0, 30, "#e8a3a8", "middle", face="bold")
-    birds, bird_css = swap([rects(perched_owl(False)), rects(perched_owl(True))], [0] * 12 + [1], 4.0, "po")
+    sx, sy = px + pw * 6 - 120, py + ph * 6 - 140
+    rod = Canvas(128, 6, 1, 1).line((4, 2.5), (122, 2.5), 1.7, "d").ellipse(2.5, 2.5, 2.5, 2.5, "g").ellipse(123.5, 2.5, 2.5, 2.5, "g")
+    rod_svg = crisp(cx - 64 * 6, cy - 18, 6, rects(rod.colours()))
+    rods = "".join(f'<g>{anim("", f"0 0;0 0;0 {sgn * (ph * 3 + 4)};0 {sgn * (ph * 3 + 4)}", "0;.2;.3;1", "translate")}{rod_svg}</g>'
+                   for sgn in (-1, 1))
+    content = (f'<g clip-path="url(#unroll)">{crisp(px - 6, py - 6, 6, rects(pc))}{"".join(lines)}'
+               f'<g opacity="0">{anim("opacity", "0;0;1;1", "0;.72;.76;1")}{sig}{crisp(sx, sy, 5, rects(seal))}'
+               f'<g transform="translate({sx + 42} {sy + 52})">{mono}</g></g></g>{rods}')
+    # carried under the owl at a quarter size, dropped at 14%, full size by 20%
+    ox, oy, tx, ty = 68, 84, 1000, 128
+    carry = [(-160 + ox - cx, 40 + oy - cy), (520 + ox - cx, 60 + oy - cy)]
+    scroll = (f'<g>{anim("opacity", "1;1;0;0", "0;.93;.98;1")}'
+              f'<g>{anim("", f"{carry[0][0]:.0f} {carry[0][1]:.0f};{carry[1][0]:.0f} {carry[1][1]:.0f};0 0;0 0", "0;.14;.2;1", "translate")}'
+              f'<g transform="translate({cx} {cy})"><g>{anim("", ".22;.22;1;1", "0;.14;.2;1", "scale")}'
+              f'<g transform="translate({-cx} {-cy})">{content}</g></g></g></g></g>')
+    flap, flap_css = swap([rects(owl(True)), rects(owl(False))], [0, 1], .45, "ow")
+    flyer = (f'<g>{anim("opacity", "1;1;0;0", "0;.29;.3;1")}'
+             f'<g>{anim("", f"-160 40;520 60;{tx} {ty};{tx} {ty}", "0;.14;.3;1", "translate")}{crisp(0, 0, 4, flap)}</g></g>')
+    blinks, blink_css = swap([rects(perched_owl(False)), rects(perched_owl(True))], [0] * 12 + [1], 4.0, "po")
+    perch = Canvas(40, 6, 1, 1).line((1, 2), (38, 3), 1.4, "d").colours()
+    percher = f'<g opacity="0">{anim("opacity", "0;0;1;1;0;0", "0;.29;.3;.93;.98;1")}{crisp(tx + 4, ty + 6, 5, blinks)}</g>'
     candle_f, candle_css = swap([rects({(x + 6, y + 1): c for (x, y), c in flame(WARM_FIRE[1:], k, 6).items()}) for k in (1, 2, 3)], [0, 1, 2, 1], .6, "cf")
     candle = Canvas(12, 20, 1, 1).poly([(3, 2), (9, 2), (9, 16), (3, 16)], "W").ellipse(6, 17.5, 5, 1.6, "g")
-    sx, sy = px + pw * 6 - 120, py + ph * 6 - 140
     body_svg = (f"<defs>{gradients()}{''.join(clips)}"
                 f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="{NIGHT}"/><stop offset="1" stop-color="{NIGHT2}"/></linearGradient>'
                 f'<radialGradient id="candle"><stop stop-color="{LAMP}" stop-opacity=".45"/><stop offset="1" stop-color="{LAMP}" stop-opacity="0"/></radialGradient></defs>'
-                f'<rect width="{w}" height="{h}" fill="url(#sky)"/>'
-                f'<ellipse cx="{w / 2}" cy="{py + ph * 6 + 18}" rx="380" ry="14" fill="#07090f" opacity=".7"/>'
-                + crisp(px - 6, py - 6, 6, rects(pc))
-                + "".join(lines)
-                + f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.53;.6;.94;1" dur="14s" repeatCount="indefinite"/>{sig}</g>'
-                + crisp(sx, sy, 5, rects(sc))
-                + f'<g transform="translate({sx + 42} {sy + 52})">{mono}</g>'
-                + f'<circle cx="1050" cy="250" r="120" fill="url(#candle)" style="animation:pulse 1.8s ease-in-out infinite"/>'
-                + crisp(1020, 230, 5, rects(candle.colours()) + candle_f)
-                + crisp(70, 120, 8, birds)
+                f'<rect width="{w}" height="{h}" fill="url(#sky)"/>{stars(rng, w, 10, h - 40, 26)}'
+                f'<circle cx="150" cy="280" r="120" fill="url(#candle)" style="animation:pulse 1.8s ease-in-out infinite"/>'
+                + crisp(120, 260, 5, rects(candle.colours()) + candle_f)
+                + crisp(tx - 40, ty + 6 + 29 * 5 - 6, 5, rects(perch))
+                + scroll + percher + flyer
                 + f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>')
-    css = bird_css + candle_css + "@keyframes pulse{50%{opacity:.6}}"
-    desc = " ".join(s for s, _, _ in LETTER) + " Signed Aryan, sealed in red wax, with an owl and a candle beside it."
+    css = flap_css + blink_css + candle_css + "@keyframes pulse{50%{opacity:.6}}@keyframes tw{50%{opacity:.15}}"
+    desc = ("An owl flies in carrying a rolled scroll, drops it and lands on a branch; the scroll unrolls and writes itself: "
+            + " ".join(s_ for s_, _, _ in LETTER) + " Signed Aryan and sealed in red wax.")
     return svg(w, h, body_svg, css, "A letter", desc)
 
 
 def vault():
     rng = random.Random(21)
     w, h = 1200, 460
-    floor = 392
+    floor = 380
     rock = "".join(
         f'<rect x="{x}" y="{y}" width="16" height="16" fill="{rng.choice(("#171a25", "#1b1f2c", "#141721", "#1e2230"))}"/>'
         for y in range(0, floor, 16) for x in range(0, w, 16) if rng.random() < .55)
@@ -336,19 +340,24 @@ def vault():
     # rails and the cart, with a small Aryan riding in it
     rails = (f'<rect y="{floor - 6}" width="{w}" height="4" fill="#6d6a72"/><rect y="{floor - 6}" width="{w}" height="1" fill="#8f8c95"/>'
              + "".join(f'<rect x="{x}" y="{floor - 3}" width="22" height="7" fill="#3a2a1c"/>' for x in range(0, w, 40)))
-    rider = {k: v for k, v in aryan(wand=False).items() if k[1] <= 17}
+    rider = rects(portrait(FACE))
     cart = Canvas(30, 16, 1, 1).poly([(0, 2), (28, 2), (25, 12), (3, 12)], "s")
     cart.ellipse(7, 13, 2.4, 2.4, "K").ellipse(21, 13, 2.4, 2.4, "K")
     cart_c = cart.colours()
     for x in range(1, 29):
         cart_c[(x, 3)] = "#e2b54a"
-    ride = f'<g style="animation:ride 12s ease-in-out infinite">{crisp(0, floor - 98, 4, rects({(x + 3, y - 7): c for (x, y), c in rider.items()}) + rects(cart_c, 0, 9))}</g>'
+    ride = f'<g style="animation:ride 12s ease-in-out infinite">{crisp(30, floor - 112, 1.1, rider)}{crisp(0, floor - 98, 4, rects(cart_c, 0, 9))}</g>'
     # the chained dragon on a ledge, and two torches
     s = 4.2
     wings, wing_css = swap([rects(wing(i)) for i in range(3)], [0, 0, 1, 0, 2, 0], 3.2, "wg")
     tails, tail_css = swap([rects(tail(i)) for i in range(3)], [0, 1, 2, 1], 3.6, "tl")
     ledge_y = 250
     dragon = crisp(40, ledge_y - 45 * s, s, tails + rects(body()) + wings)
+    frames = ["", breath(10, 1), breath(24, 2), breath(40, 3), breath(40, 4), breath(36, 5, fade=True)]
+    fire, fire_css = swap([rects(f) if f else "" for f in frames], [0] * 20 + [1, 2] + [3, 4] * 6 + [5], 7.0, "br")
+    mouth = (40 + (MOUTH[0] + 1) * s, ledge_y - 45 * s + MOUTH[1] * s)
+    dragon += f'<g transform="translate({mouth[0]:.0f} {mouth[1]:.0f}) rotate(-8) scale({s})" shape-rendering="crispEdges">{fire}</g>'
+
     neck = (40 + 61 * s, ledge_y - 45 * s + 19 * s)
     chain = "".join(
         f'<rect x="{neck[0] + (380 - neck[0]) * t:.0f}" y="{neck[1] + (150 - neck[1]) * t + 22 * t * (1 - t):.0f}" '
@@ -356,7 +365,7 @@ def vault():
         for k, t in enumerate(i / 18 for i in range(19)))
     ledge = f'<rect x="20" y="{ledge_y}" width="380" height="16" fill="#2a2e3e"/><rect x="20" y="{ledge_y}" width="330" height="3" fill="#3d4358"/>'
     torches = ""
-    css = wing_css + tail_css
+    css = wing_css + tail_css + fire_css
     for i, tx in enumerate((620, 1110)):
         fl, fl_css = swap([rects({(x + 6, y + 1): c for (x, y), c in flame(WARM_FIRE[1:], k + i, 7).items()}) for k in (1, 2, 3)], [0, 1, 2, 1], .5, f"tf{i}")
         stick = Canvas(12, 14, 1, 1).line((6, 1), (6, 12), 1, "d").poly([(2.5, 0), (9.5, 0), (8, 3), (4, 3)], "s")
@@ -364,7 +373,13 @@ def vault():
                     + crisp(tx, 120, 5, fl + rects(stick.colours(), 0, 1)))
         css += fl_css
     ring = f'<circle cx="384" cy="150" r="9" fill="none" stroke="#8f8c95" stroke-width="4"/>'
-    label, lw = text("EVERY BRANCH  ·  EVERY REPOSITORY  ·  PUBLIC AND PRIVATE", w / 2 + 120, 440, 13, MUTED, "middle", 3)
+    counts = {int(k): v for k, v in json.loads((ASSETS / "counts.json").read_text()).items()}
+    total = sum(counts.values())
+    big, bw = text(f"{total:,} COMMITS", w / 2, 436, 26, "url(#bronze)", "middle", 5, "bold")
+    years_line = "  ·  ".join(f"{n:,} IN {y}" for y, n in sorted(counts.items(), reverse=True)) + "  ·  VAULT OPENED 2022"
+    small_, _ = text(years_line, w / 2, 452 - 2, 11, MUTED, "middle", 2.5)
+    label = (f'<rect x="{w / 2 - bw / 2 - 40:.0f}" y="400" width="{bw + 80:.0f}" height="56" fill="#0b0d14" stroke="{BRONZE}" stroke-opacity=".6"/>'
+             + big + small_)
     body_svg = (f"<defs>{gradients()}"
                 f'<radialGradient id="torch"><stop stop-color="{EMBER}" stop-opacity=".35"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient>'
                 f'<radialGradient id="goldglow"><stop stop-color="#ffd05a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd05a" stop-opacity="0"/></radialGradient></defs>'

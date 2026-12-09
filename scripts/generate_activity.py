@@ -25,6 +25,7 @@ from pixel import MATS, OUTLINE, Canvas, rects
 from typeset import outline
 
 PROFILE = "aryanigma"
+START_YEAR = 2022  # the account opened in January 2022; earlier vaults go back to here
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 LOCAL_TZ = timezone(timedelta(hours=5))  # Pakistan time, so late-night commits land on the right day
 API = "https://api.github.com"
@@ -224,13 +225,21 @@ def render(dates, now, archive=False):
         return document(panel(days, years, now.year, now), PANEL_H, f"{now.year}: {years[now.year]:,} commits",
                         f"{years[now.year]:,} commits in {now.year} on every branch of every repository, public and private. "
                         f"{total:,} across all years ({summary}).")
-    past = sorted((y for y in years if y < now.year), reverse=True)
-    gap = 24
-    inner = "".join(panel(days, years, y, now, i * (PANEL_H + gap)) for i, y in enumerate(past))
-    h = max(len(past), 1) * (PANEL_H + gap) - gap
-    if not past:
-        inner = f'<rect width="{PANEL_W}" height="{PANEL_H}" fill="url(#panel)"/>' + text("NO EARLIER YEARS YET", PANEL_W / 2, 230, 20, MUTED, "middle", 4)
-    return document(inner, h, "Earlier years", f"Commits in earlier years: {summary}.")
+    past = range(now.year - 1, min(START_YEAR, *years) - 1, -1)
+    gap, inner, y0 = 24, [], 0
+    for y in past:
+        if years.get(y):
+            inner.append(panel(days, years, y, now, y0))
+            y0 += PANEL_H + gap
+        else:  # an empty year is a short strip, not a blank calendar
+            note = "THE VAULT OPENED  ·  JANUARY 2022" if y == START_YEAR else "NO COMMITS THIS YEAR"
+            inner.append(f'<g transform="translate(0 {y0})"><rect width="{PANEL_W}" height="110" fill="url(#panel)"/>'
+                         + text(str(y), 64, 66, 20, BRONZE, tracking=6) + f'<rect x="64" y="80" width="60" height="2" fill="url(#bronze)"/>'
+                         + text(note, 380, 64, 15, MUTED, tracking=3)
+                         + f'<rect x=".5" y=".5" width="{PANEL_W - 1}" height="109" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/></g>')
+            y0 += 110 + gap
+    return document("".join(inner), max(y0 - gap, 110), "Earlier years",
+                    f"Commits in earlier years: {summary}. The account opened in January {START_YEAR}.")
 
 
 def main():
@@ -244,6 +253,8 @@ def main():
     dates = commit_dates(token, parse_claims(os.environ.get("PROFILE_CLAIMS")))
     (args.out_dir / "hoard.svg").write_text(render(dates, now), encoding="utf-8", newline="\n")
     (args.out_dir / "hoard-archive.svg").write_text(render(dates, now, archive=True), encoding="utf-8", newline="\n")
+    counts = dict(sorted(Counter(d.year for d in dates).items()))
+    (args.out_dir / "counts.json").write_text(json.dumps(counts), encoding="utf-8")
     print("Hoard:", dict(sorted(Counter(d.year for d in dates).items())))
 
 
