@@ -1,7 +1,10 @@
 """Wizarding profile, passes 2 and 3: classrooms, the wand shop, hourglasses, the train, the duel, the great hall."""
 
+import base64
+import json
 import math
 import random
+from pathlib import Path
 
 from build_profile import BRONZE, BRONZE_HI, EMBER, MUTED, NIGHT, NIGHT2, PALE, gradients, sparkle, svg, text
 from pixel import MATS, OUTLINE, Canvas, rects, swap
@@ -452,6 +455,53 @@ def duel():
 
 # ------------------------------------------------------------------ the great hall (footer)
 
+BROOM = Path(__file__).resolve().parent.parent / "art" / "broom"
+
+
+def broom_flight(D=16):
+    """Aryan loops the hall on his broom: a big pass across the front, a turn away into the depths,
+    a small pass along the far end, a turn back toward us. Returns (markup, css)."""
+    meta = json.loads((BROOM / "strips.json").read_text())
+    pct = lambda t: f"{t:.3f}%"
+
+    def strip(name, anim):
+        cw, ch, n = meta[name]
+        data = base64.b64encode((BROOM / f"{name}.png").read_bytes()).decode()
+        return (f'<clipPath id="cell-{name}"><rect x="{-cw / 2}" y="{-ch / 2}" width="{cw}" height="{ch}"/></clipPath>'
+                f'<g clip-path="url(#cell-{name})"><g style="animation:{anim}">'
+                f'<image x="{-cw / 2}" y="{-ch / 2}" width="{cw * n}" height="{ch}" href="data:image/png;base64,{data}" style="image-rendering:pixelated"/></g></g>')
+
+    def shown(name, spans):  # visible only during the given spans of the loop
+        ks = "".join(f"{pct(a)}{{opacity:1}}{pct(b)}{{opacity:0}}" for a, b in spans)
+        return f"@keyframes v-{name}{{0%{{opacity:0}}{ks}}}"
+
+    def turn(name, seq, a, b):  # one pass through the given frames between a% and b% of the loop
+        cw = meta[name][0]
+        ks = "".join(f"{pct(a + (b - a) * i / len(seq))}{{transform:translateX({-k * cw}px)}}" for i, k in enumerate(seq))
+        return f"@keyframes f-{name}{{0%{{transform:translateX({-seq[0] * cw}px)}}{ks}}}"
+
+    # where he is (x, y, scale) through the loop
+    path = [(0, 150, 330, 2.4), (20, 575, 292, 2.4), (40, 1000, 318, 2.4),
+            (50, 900, 196, 1.3), (66, 600, 154, 1.15), (82, 300, 172, 1.2),
+            (92, 175, 290, 2.1), (100, 150, 330, 2.4)]
+    move = "".join(f"{pct(t)}{{transform:translate({x}px,{y}px) scale({s})}}" for t, x, y, s in path)
+    css = (f"@keyframes fly{{{move}}}"
+           + shown("fr", [(0, 40), (92, 100.1)]) + shown("tr", [(40, 50)]) + shown("fl", [(50, 82)]) + shown("tl", [(82, 92)])
+           + f"@keyframes fr{{to{{transform:translateX({-meta['fly-right'][0] * 8}px)}}}}"
+           + f"@keyframes fl{{to{{transform:translateX({-meta['fly-left'][0] * 8}px)}}}}"
+           + turn("turn-right", [5, 4, 3, 2, 1, 0], 40, 50)   # facing right, turning away from us
+           + turn("turn-left", [3, 2, 1, 0], 82, 92))         # facing left, turning back toward us and on to the right
+    loop = f"{D}s linear infinite"
+    steps = f"{D}s step-end infinite"
+    markup = (f'<g style="animation:fly {loop}">'
+              f'<ellipse cx="0" cy="44" rx="26" ry="5" fill="#000" opacity=".18"/>'
+              f'<g style="animation:v-fr {steps}">{strip("fly-right", "fr .8s steps(8) infinite")}</g>'
+              f'<g style="animation:v-tr {steps}">{strip("turn-right", f"f-turn-right {steps}")}</g>'
+              f'<g style="animation:v-fl {steps}">{strip("fly-left", "fl .8s steps(8) infinite")}</g>'
+              f'<g style="animation:v-tl {steps}">{strip("turn-left", f"f-turn-left {steps}")}</g></g>')
+    return markup, css
+
+
 def great_hall():
     """A great hall in one-point perspective: enchanted sky, moonlit windows, torches, four long tables, floating candles."""
     rng = random.Random(17)
@@ -528,8 +578,7 @@ def great_hall():
                            f'style="animation:flick {rng.uniform(.3, .7):.2f}s step-end infinite alternate"/></g>')
     clouds = "".join(f'<ellipse cx="{rng.randrange(0, w)}" cy="{rng.randrange(10, 60)}" rx="{rng.randrange(80, 160)}" ry="{rng.randrange(8, 16)}" fill="#8a9ac0" opacity=".08" '
                      f'style="animation:cloud {rng.uniform(30, 50):.0f}s linear {-rng.uniform(0, 40):.0f}s infinite alternate"/>' for _ in range(7))
-    me_scale = 1.9
-    me_x, me_y = vx - 152 * me_scale, h - 159 * me_scale - 6
+    flight, flight_css = broom_flight()
     motto, mw = text("Mischief managed.", vx, 50, 30, PALE, "middle", 1, "italic")
     defs = (f'<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#060812"/><stop offset="1" stop-color="#151a2e"/></linearGradient>'
             f'<linearGradient id="wallL"><stop stop-color="#16141d"/><stop offset="1" stop-color="#262234"/></linearGradient>'
@@ -540,12 +589,12 @@ def great_hall():
             f'<radialGradient id="warm" cy=".35"><stop stop-color="#ffcf7a" stop-opacity=".16"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>')
     body = (f"<defs>{gradients()}{defs}</defs>" + shell + stars(rng, w, 4, 64, 60) + clouds + blocks + big_window + head_table + tiles + side
             + tables + f'<rect width="{w}" height="{h}" fill="url(#warm)"/>' + "".join(candles)
-            + pose("front", me_x, me_y, me_scale)
+            + flight
             + motto + f'<rect x="{vx - mw / 2:.0f}" y="62" width="{mw:.0f}" height="1.5" fill="url(#bronze)"/>' + sparkle(vx, 63, 5, BRONZE_HI)
             + frame(w, h))
     css = ("@keyframes float{to{transform:translateY(-8px)}}@keyframes flick{50%{opacity:.55}}@keyframes tw{50%{opacity:.15}}"
-           "@keyframes pulse{50%{opacity:.6}}@keyframes cloud{to{transform:translateX(160px)}}")
-    return svg(w, h, body, css, "The great hall", "Aryan stands in the centre aisle of a great hall under an enchanted night sky: floating candles in rows, "
+           "@keyframes pulse{50%{opacity:.6}}@keyframes cloud{to{transform:translateX(160px)}}" + flight_css)
+    return svg(w, h, body, css, "The great hall", "Aryan flies laps of a great hall on his broom, under an enchanted night sky: floating candles in rows, "
                "moonlit pointed windows, torches, banners, and four long tables set with gold. Mischief managed.")
 
 

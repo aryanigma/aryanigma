@@ -47,6 +47,6 @@
 <a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=linkedin&logoColor=c9a24a" alt="LinkedIn: aryanigma" /></a>
 <a href="mailto:aryanaliminhas.dev@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email" /></a>
 
-<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan stands in the centre aisle of a great hall: floating candles, moonlit windows, torches, banners and four long tables under an enchanted night sky. Mischief managed." /></a>
+<a href="https://aryanaliminhas.com"><img src="./assets/wiz/great-hall.svg" width="100%" alt="Aryan flies laps of a great hall on his broom, turning at each end: floating candles, moonlit windows, torches, banners and four long tables under an enchanted night sky. Mischief managed." /></a>
 
 </div>
