@@ -2,17 +2,17 @@
 
 <a href="https://aryanaliminhas.com"><img src="./assets/hero.svg" width="100%" alt="Aryan Ali Khan: systems that keep running after dark. On a castle wall under a winter moon, a pixel frost dragon breathes blue fire into a brazier while a raven watches and snow falls." /></a>
 
-<img src="./assets/plate-hoard.svg" width="100%" alt="I · The hoard" />
+<a href="https://github.com/aryanigma?tab=repositories"><img src="./assets/plate-hoard.svg" width="100%" alt="I · The hoard" /></a>
 
-<img src="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/hoard.svg" width="100%" alt="This year's commits on every branch of every repository, public and private: the count, the longest and current runs, a heap of gold, and one coin per day." />
+<img src="./assets/hoard.svg" width="100%" alt="This year's commits on every branch of every repository, public and private: the count, the longest and current runs, a heap of gold, and one coin per day." />
 
 <details>
 <summary><b>Earlier years</b></summary>
 <br />
-<img src="https://raw.githubusercontent.com/aryanigma/aryanigma/profile-data/hoard-archive.svg" width="100%" alt="Every earlier year's commits, newest first, each with its runs, heap and calendar of coins." />
+<img src="./assets/hoard-archive.svg" width="100%" alt="Every earlier year's commits, newest first, each with its runs, heap and calendar of coins." />
 </details>
 
-<img src="./assets/plate-work.svg" width="100%" alt="II · The work" />
+<a href="https://aryanaliminhas.com/projects"><img src="./assets/plate-work.svg" width="100%" alt="II · The work" /></a>
 
 <table>
 <tr>
@@ -22,7 +22,7 @@
 </tr>
 </table>
 
-<img src="./assets/plate-armory.svg" width="100%" alt="III · The armory" />
+<a href="https://aryanaliminhas.com"><img src="./assets/plate-armory.svg" width="100%" alt="III · The armory" /></a>
 
 <img src="https://img.shields.io/badge/C%2B%2B-1b2030?style=flat-square&logo=cplusplus&logoColor=c9a24a" alt="C++" />
 <img src="https://img.shields.io/badge/Python-1b2030?style=flat-square&logo=python&logoColor=c9a24a" alt="Python" />
@@ -43,6 +43,10 @@
 
 <br />
 <br />
+
+<a href="https://aryanaliminhas.com"><img src="https://img.shields.io/badge/aryanaliminhas.com-0f1220?style=for-the-badge&logo=googlechrome&logoColor=c9a24a" alt="Website: aryanaliminhas.com" /></a>
+<a href="https://www.linkedin.com/in/aryanigma"><img src="https://img.shields.io/badge/LinkedIn-0f1220?style=for-the-badge&logo=linkedin&logoColor=c9a24a" alt="LinkedIn: aryanigma" /></a>
+<a href="mailto:aryanaliminhas.dev@gmail.com"><img src="https://img.shields.io/badge/Write%20to%20me-0f1220?style=for-the-badge&logo=gmail&logoColor=c9a24a" alt="Email" /></a>
 
 <a href="https://aryanaliminhas.com"><img src="./assets/footer.svg" width="100%" alt="Signed aryanigma, beside a lit brazier and a raven on the wall. Links to aryanaliminhas.com." /></a>
 

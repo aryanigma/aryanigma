@@ -1,7 +1,8 @@
 """Render the Hoard: every commit you authored, on every branch of every repo you can reach, by year.
 
 GitHub's own graph only counts default-branch commits in repos it attributes to you. This walks all branches of
-every repo you own, collaborate on, or reach through an organisation, and dedupes commits by SHA. Only counts and
+every repo you own, collaborate on, or reach through an organisation, and dedupes commits by SHA. A commit is yours
+if it is linked to your login, signed with one of MY_NAMES, or matches a PROFILE_CLAIMS line; bots never count. Only counts and
 dates leave the script: no repository names, messages or SHAs are written to the image.
 
   PROFILE_ACTIVITY_TOKEN=<classic token: repo, read:org> python scripts/generate_activity.py
@@ -44,7 +45,31 @@ def pages(token, url):
     return out
 
 
-def commit_dates(token):
+MY_NAMES = {"aryan ali khan", "aryanigma", "aryan-minhas"}  # author names you commit under, whatever the email
+DATA_BRANCH = "profile-data"  # where the refresh bot publishes; never counted
+
+
+def parse_claims(text):
+    """PROFILE_CLAIMS secret: one 'owner/repo email' per line, for repos where you committed through a shared
+    account. Kept in a secret so private repository names never appear in this public code."""
+    claims = set()
+    for line in (text or "").splitlines():
+        if line.strip():
+            repo, email = line.split()
+            claims.add((repo.casefold(), email.casefold()))
+    return claims
+
+
+def is_mine(commit, repo, claims):
+    author = commit["commit"]["author"]
+    login = (commit.get("author") or {}).get("login") or ""
+    if login.endswith("[bot]"):
+        return False  # the refresh job and other bots never count
+    return (login.casefold() == PROFILE or author["name"].casefold() in MY_NAMES
+            or (repo.casefold(), author["email"].casefold()) in claims)
+
+
+def commit_dates(token, claims=frozenset()):
     with urlopen(Request(f"{API}/user", headers={"Authorization": f"Bearer {token}", "User-Agent": "aryanigma-profile/5.0"}), timeout=60) as r:
         if json.load(r)["login"].casefold() != PROFILE:
             raise SystemExit(f"PROFILE_ACTIVITY_TOKEN must belong to @{PROFILE}")
@@ -55,8 +80,11 @@ def commit_dates(token):
             continue  # empty repos answer 409
         try:
             for branch in pages(token, f"{repo['url']}/branches?per_page=100"):
-                for c in pages(token, f"{repo['url']}/commits?per_page=100&author={PROFILE}&sha={quote(branch['name'], safe='')}"):
-                    seen[c["sha"]] = c["commit"]["author"]["date"]
+                if repo["full_name"].casefold() == f"{PROFILE}/{PROFILE}" and branch["name"] == DATA_BRANCH:
+                    continue
+                for c in pages(token, f"{repo['url']}/commits?per_page=100&sha={quote(branch['name'], safe='')}"):
+                    if is_mine(c, repo["full_name"], claims):
+                        seen[c["sha"]] = c["commit"]["author"]["date"]
         except HTTPError as e:  # e.g. an org that needs SSO authorisation for this token
             skipped += 1
             print(f"skipped a repository (HTTP {e.code})", file=sys.stderr)
@@ -213,7 +241,7 @@ def main():
     if not token:
         parser.exit(2, "Set PROFILE_ACTIVITY_TOKEN (classic token with repo + read:org).\n")
     now = datetime.now(LOCAL_TZ)
-    dates = commit_dates(token)
+    dates = commit_dates(token, parse_claims(os.environ.get("PROFILE_CLAIMS")))
     (args.out_dir / "hoard.svg").write_text(render(dates, now), encoding="utf-8", newline="\n")
     (args.out_dir / "hoard-archive.svg").write_text(render(dates, now, archive=True), encoding="utf-8", newline="\n")
     print("Hoard:", dict(sorted(Counter(d.year for d in dates).items())))

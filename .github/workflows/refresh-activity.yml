@@ -27,6 +27,7 @@ jobs:
         id: render
         env:
           PROFILE_ACTIVITY_TOKEN: ${{ secrets.PROFILE_ACTIVITY_TOKEN }}
+          PROFILE_CLAIMS: ${{ secrets.PROFILE_CLAIMS }}
         shell: bash
         run: |
           if [ -z "$PROFILE_ACTIVITY_TOKEN" ]; then
