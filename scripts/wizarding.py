@@ -278,18 +278,22 @@ def arrival():
     return svg(w, h, body_svg, css, "Aryan Ali Khan", desc)
 
 
-LETTER = (
-    ("To whoever opens this,", "italic", 26),
-    ("I study computer science at FAST, since 2024,", "text", 20),
-    ("and build for clients at Trinity Byte, since 2026.", "text", 20),
-    ("In 2026 I placed first in Pakistan in a national essay competition.", "text", 20),
-    ("Mostly, I write systems that keep running after dark.", "text", 20),
+LETTER = (  # text, face, size, x (from the parchment's left), y (from its top), anchor, tracking, starts writing at (s)
+    ("ARYAN ALI KHAN", "label", 15, 354, 52, "middle", 7, 4.8),
+    ("To whoever opens this,", "italic", 26, 60, 116, "start", 0, 5.5),
+    ("I study computer science at FAST, since 2024,", "text", 20, 92, 166, "start", 0, 6.5),
+    ("and build for clients at Trinity Byte, since 2026.", "text", 20, 60, 204, "start", 0, 7.5),
+    ("Mostly, I write systems that keep running after dark.", "text", 20, 92, 256, "start", 0, 8.7),
+    ("Yours,", "italic", 22, 470, 306, "start", 0, 10.0),
 )
 
 
 def letter():
-    """An owl flies in with a rolled scroll, drops it and lands on a perch; the scroll unrolls and writes itself."""
-    w, h, D = 1200, 470, 15
+    """An owl flies in with a rolled scroll, drops it and lands on a perch; the scroll unrolls, writes itself,
+    stays open to be read, then rolls shut and fades before the owl comes round again."""
+    w, h, D = 1200, 470, 27
+    T = {"drop": 2.1, "big": 3.0, "open": 4.5, "sig": 10.8, "close": 23.0, "shut": 24.5, "gone": 25.3}
+    f = {k: v / D for k, v in T.items()}
     pw, ph = 118, 66  # parchment, in 6px cells
     px, py = (w - pw * 6) / 2, 40
     cx, cy = w / 2, py + ph * 3
@@ -308,42 +312,48 @@ def letter():
         tag = f'animateTransform attributeName="transform" type="{kind}"' if kind else f'animate attributeName="{attr}"'
         return f'<{tag} values="{values}" keyTimes="{times}" dur="{D}s" repeatCount="indefinite"/>'
 
+    keys = lambda *ts: ";".join(f"{t:.4f}" for t in ts)
     lines, clips = [], []
-    y = py + 74
-    for i, (s_, face, size) in enumerate(LETTER):
-        d, lw = text(s_, px + 60, y, size, INK, face=face)
-        a0 = .32 + i * .075
-        clips.append(f'<clipPath id="ink{i}"><rect x="{px + 50}" y="{y - size - 8}" height="{size + 20}" width="0">'
-                     + anim("width", f"0;0;{lw + 24:.0f};{lw + 24:.0f}", f"0;{a0:.3f};{a0 + .065:.3f};1") + "</rect></clipPath>")
+    for i, (s_, face, size, lx, ly, anchor, track, t0) in enumerate(LETTER):
+        d, lw = text(s_, px + lx, py + ly, size, INK, anchor, track, face)
+        x0 = px + lx - (lw / 2 if anchor == "middle" else 0)
+        a0, a1 = t0 / D, (t0 + .25 + len(s_) * .016) / D
+        clips.append(f'<clipPath id="ink{i}"><rect x="{x0 - 10:.0f}" y="{py + ly - size - 8}" height="{size + 20}" width="0">'
+                     + anim("width", f"0;0;{lw + 24:.0f};{lw + 24:.0f}", keys(0, a0, a1, 1)) + "</rect></clipPath>")
         lines.append(f'<g clip-path="url(#ink{i})">{d}</g>')
-        y += 56 if i == 0 else 44
+    rule = (f'<rect x="{cx - 150}" y="{py + 66}" width="300" height="1.5" fill="{BRONZE}" opacity=".8"/>'
+            f'<rect x="{cx - 4}" y="{py + 62}" width="8" height="8" transform="rotate(45 {cx} {py + 66})" fill="{BRONZE}"/>')
+    rule = f'<g opacity="0">{anim("opacity", "0;0;1;1", keys(0, 5.2 / D, 5.5 / D, 1))}{rule}</g>'
+    unroll_t = keys(0, f["big"], f["open"], f["close"], f["shut"], 1)
     clips.append(f'<clipPath id="unroll"><rect x="{px - 10}" width="{pw * 6 + 20}">'
-                 + anim("y", f"{cy};{cy};{py - 6};{py - 6}", "0;.2;.3;1")
-                 + anim("height", f"0;0;{ph * 6 + 12};{ph * 6 + 12}", "0;.2;.3;1") + "</rect></clipPath>")
-    sig, _ = text("Aryan", px + pw * 6 - 330, py + ph * 6 - 52, 40, INK, face="italic")
+                 + anim("y", f"{cy};{cy};{py - 6};{py - 6};{cy};{cy}", unroll_t)
+                 + anim("height", f"0;0;{ph * 6 + 12};{ph * 6 + 12};0;0", unroll_t) + "</rect></clipPath>")
+    sig, _ = text("Aryan", px + 500, py + 356, 40, INK, face="italic")
     seal = Canvas(16, 16, 1, 1).ellipse(7, 7, 7, 7, "R").colours()
     mono, _ = text("A", 0, 0, 30, "#e8a3a8", "middle", face="bold")
-    sx, sy = px + pw * 6 - 120, py + ph * 6 - 140
+    sx, sy = px + 70, py + 290
     rod = Canvas(128, 6, 1, 1).line((4, 2.5), (122, 2.5), 1.7, "d").ellipse(2.5, 2.5, 2.5, 2.5, "g").ellipse(123.5, 2.5, 2.5, 2.5, "g")
     rod_svg = crisp(cx - 64 * 6, cy - 18, 6, rects(rod.colours()))
-    rods = "".join(f'<g>{anim("", f"0 0;0 0;0 {sgn * (ph * 3 + 4)};0 {sgn * (ph * 3 + 4)}", "0;.2;.3;1", "translate")}{rod_svg}</g>'
+    rods = "".join(f'<g>{anim("", f"0 0;0 0;0 {sgn * (ph * 3 + 4)};0 {sgn * (ph * 3 + 4)};0 0;0 0", unroll_t, "translate")}{rod_svg}</g>'
                    for sgn in (-1, 1))
-    content = (f'<g clip-path="url(#unroll)">{crisp(px - 6, py - 6, 6, rects(pc))}{"".join(lines)}'
-               f'<g opacity="0">{anim("opacity", "0;0;1;1", "0;.72;.76;1")}{sig}{crisp(sx, sy, 5, rects(seal))}'
+    content = (f'<g clip-path="url(#unroll)">{crisp(px - 6, py - 6, 6, rects(pc))}{rule}{"".join(lines)}'
+               f'<g opacity="0">{anim("opacity", "0;0;1;1", keys(0, f["sig"], f["sig"] + .4 / D, 1))}{sig}{crisp(sx, sy, 5, rects(seal))}'
                f'<g transform="translate({sx + 42} {sy + 52})">{mono}</g></g></g>{rods}')
-    # carried under the owl at a quarter size, dropped at 14%, full size by 20%
+    # carried under the owl at a quarter size, dropped, full size by T["big"]
     ox, oy, tx, ty = 68, 84, 1000, 128
     carry = [(-160 + ox - cx, 40 + oy - cy), (520 + ox - cx, 60 + oy - cy)]
-    scroll = (f'<g>{anim("opacity", "1;1;0;0", "0;.93;.98;1")}'
-              f'<g>{anim("", f"{carry[0][0]:.0f} {carry[0][1]:.0f};{carry[1][0]:.0f} {carry[1][1]:.0f};0 0;0 0", "0;.14;.2;1", "translate")}'
-              f'<g transform="translate({cx} {cy})"><g>{anim("", ".22;.22;1;1", "0;.14;.2;1", "scale")}'
+    drop_t = keys(0, f["drop"], f["big"], 1)
+    scroll = (f'<g>{anim("opacity", "1;1;0;0", keys(0, f["shut"], f["gone"], 1))}'
+              f'<g>{anim("", f"{carry[0][0]:.0f} {carry[0][1]:.0f};{carry[1][0]:.0f} {carry[1][1]:.0f};0 0;0 0", drop_t, "translate")}'
+              f'<g transform="translate({cx} {cy})"><g>{anim("", ".22;.22;1;1", drop_t, "scale")}'
               f'<g transform="translate({-cx} {-cy})">{content}</g></g></g></g></g>')
     flap, flap_css = swap([rects(owl(True)), rects(owl(False))], [0, 1], .45, "ow")
-    flyer = (f'<g>{anim("opacity", "1;1;0;0", "0;.29;.3;1")}'
-             f'<g>{anim("", f"-160 40;520 60;{tx} {ty};{tx} {ty}", "0;.14;.3;1", "translate")}{crisp(0, 0, 4, flap)}</g></g>')
+    landed = f["open"]
+    flyer = (f'<g>{anim("opacity", "1;1;0;0", keys(0, landed - .002, landed, 1))}'
+             f'<g>{anim("", f"-160 40;520 60;{tx} {ty};{tx} {ty}", keys(0, f["drop"], landed, 1), "translate")}{crisp(0, 0, 4, flap)}</g></g>')
     blinks, blink_css = swap([rects(perched_owl(False)), rects(perched_owl(True))], [0] * 12 + [1], 4.0, "po")
     perch = Canvas(40, 6, 1, 1).line((1, 2), (38, 3), 1.4, "d").colours()
-    percher = f'<g opacity="0">{anim("opacity", "0;0;1;1;0;0", "0;.29;.3;.93;.98;1")}{crisp(tx + 4, ty + 6, 5, blinks)}</g>'
+    percher = f'<g opacity="0">{anim("opacity", "0;0;1;1;0;0", keys(0, landed - .002, landed, f["shut"], f["gone"], 1))}{crisp(tx + 4, ty + 6, 5, blinks)}</g>'
     candle_f, candle_css = swap([rects({(x + 6, y + 1): c for (x, y), c in flame(WARM_FIRE[1:], k, 6).items()}) for k in (1, 2, 3)], [0, 1, 2, 1], .6, "cf")
     candle = Canvas(12, 20, 1, 1).poly([(3, 2), (9, 2), (9, 16), (3, 16)], "W").ellipse(6, 17.5, 5, 1.6, "g")
     body_svg = (f"<defs>{gradients()}{''.join(clips)}"
@@ -357,7 +367,7 @@ def letter():
                 + f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" fill="none" stroke="{BRONZE}" stroke-opacity=".35"/>')
     css = flap_css + blink_css + candle_css + "@keyframes pulse{50%{opacity:.6}}@keyframes tw{50%{opacity:.15}}"
     desc = ("An owl flies in carrying a rolled scroll, drops it and lands on a branch; the scroll unrolls and writes itself: "
-            + " ".join(s_ for s_, _, _ in LETTER) + " Signed Aryan and sealed in red wax.")
+            + " ".join(s_ for s_, *_ in LETTER[1:]) + " Signed Aryan and sealed in red wax. After a while it rolls shut.")
     return svg(w, h, body_svg, css, "A letter", desc)
 
 
