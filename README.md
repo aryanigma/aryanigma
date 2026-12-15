@@ -2,7 +2,7 @@
 
 <a href="https://aryanaliminhas.com"><img src="./assets/wiz/arrival.svg" width="100%" alt="Aryan Ali Khan: computer science at FAST, building at Trinity Byte. Aryan in a long coat raises a glowing wand on the shore of a night lake as lantern boats cross toward a lit castle." /></a>
 
-<img src="./assets/wiz/letter.svg" width="100%" alt="An owl delivers a scroll that unrolls and writes itself: I study computer science at FAST since 2024 and build for clients at Trinity Byte since 2026. In 2026 I placed first in Pakistan in a national essay competition. Signed Aryan." />
+<img src="./assets/wiz/letter.svg" width="100%" alt="An owl delivers a scroll that unrolls and writes itself: I study computer science at FAST since 2024 and build for clients at Trinity Byte since 2026. Mostly, I write systems that keep running after dark. Signed Aryan." />
 
 <img src="./assets/wiz/plate-vault.svg" width="100%" alt="I · The vault" />
 
