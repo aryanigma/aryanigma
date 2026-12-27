@@ -8,7 +8,7 @@ GitHub's own green graph counts far fewer: only default-branch commits, in repos
 
 1. Signed in as `aryanigma`, create a [classic token with `repo` and `read:org`](https://github.com/settings/tokens/new?scopes=repo,read:org&description=Profile%20hoard). If an organisation uses SSO, click **Configure SSO → Authorize** next to the token.
 2. Save it as `PROFILE_ACTIVITY_TOKEN` in [this repo's Actions secrets](https://github.com/aryanigma/aryanigma/settings/secrets/actions).
-3. Run **Refresh the hoard** from the [Actions tab](https://github.com/aryanigma/aryanigma/actions). After that it refreshes every hour and on every push to `main`, and publishes to the `profile-data` branch.
+3. Run **Refresh the hoard** from the [Actions tab](https://github.com/aryanigma/aryanigma/actions). After that it refreshes every six hours and on every push to `main`, redraws every picture that shows your numbers, and commits them to `main` only when something changed.
 
 ## Commits made under another name
 
@@ -24,15 +24,15 @@ Claims are per repo, so teammates' work under the same shared account elsewhere 
 
 ## It never counts itself
 
-The refresh job commits as `github-actions[bot]` to the `profile-data` branch. Bot commits never count, and that branch is skipped, so refreshing can't inflate the number.
+Commits to this profile repo are never counted, by you or by the refresh job, so refreshing can't inflate the number.
 
-## Rebuild locally
+## Refresh by hand
 
 ```
-pip install fonttools
-python scripts/build_profile.py                                   # hero
-PROFILE_ACTIVITY_TOKEN=$(gh auth token) python scripts/generate_activity.py   # hoard
-python scripts/test_activity.py
+pip install fonttools pillow
+.\scripts\refresh.ps1
 ```
+
+Put your claims, in the same format as the secret, in a `.claims` file at the root. Never commit it: it names private repos.
 
 Text is set in Fraunces (SIL Open Font License, `scripts/fonts/OFL.txt`) and converted to outlines, so they look the same on every device.
