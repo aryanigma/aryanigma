@@ -50,13 +50,13 @@ MY_NAMES = {"aryan ali khan", "aryanigma", "aryan-minhas"}  # author names you c
 
 
 def parse_claims(text):
-    """PROFILE_CLAIMS secret: one 'owner/repo email' per line, for repos where you committed through a shared
+    """PROFILE_CLAIMS secret: one 'owner/repo email [author name]' per line, for repos where you committed through a shared
     account. Kept in a secret so private repository names never appear in this public code."""
     claims = set()
     for line in (text or "").splitlines():
         if line.strip():
-            repo, email = line.split()
-            claims.add((repo.casefold(), email.casefold()))
+            repo, email, *name = line.casefold().split(maxsplit=2)
+            claims.add((repo, email, name[0].strip() if name else None))
     return claims
 
 
@@ -66,7 +66,8 @@ def is_mine(commit, repo, claims):
     if login.endswith("[bot]"):
         return False  # the refresh job and other bots never count
     return (login.casefold() == PROFILE or author["name"].casefold() in MY_NAMES
-            or (repo.casefold(), author["email"].casefold()) in claims)
+            or any((repo.casefold(), author["email"].casefold(), name) in claims
+                   for name in (None, author["name"].casefold())))
 
 
 def commit_dates(token, claims=frozenset()):

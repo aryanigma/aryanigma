@@ -20,6 +20,8 @@ For repos where you committed through a shared account (a team account several p
 your-org/some-repo team@your-company.com
 ```
 
+If teammates also used that account in the same repo, add an author name after the email (`owner/repo email Author Name`) to count only the commits signed with it.
+
 Claims are per repo, so teammates' work under the same shared account elsewhere isn't counted. They live in a secret so private repo names stay out of this public repo.
 
 ## It never counts itself
